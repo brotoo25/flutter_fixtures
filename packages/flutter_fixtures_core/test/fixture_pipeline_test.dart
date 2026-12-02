@@ -246,6 +246,45 @@ void main() {
     expect(view.pickCount, 1);
   });
 
+  test('a shared pick survives a view that reorders the list it was shown',
+      () async {
+    FixtureCollection collectionWith(String tag) => FixtureCollection(
+          description: 'Users API',
+          items: [
+            for (final id in ['a', 'b'])
+              FixtureDocument(
+                identifier: id,
+                description: '200 OK',
+                defaultOption: false,
+                data: '$id of $tag',
+              ),
+          ],
+        );
+    final answer = Completer<void>();
+    final view = _FakeView((fixture) async {
+      await answer.future;
+      final chosen = fixture.items[1]; // "b"
+      fixture.items.setAll(0, fixture.items.reversed.toList());
+      return FixtureChoice(document: chosen);
+    });
+    final pipeline = FixturePipeline<String>(
+      source: _InlineSource({
+        '/first': collectionWith('first'),
+        '/second': collectionWith('second'),
+      }),
+      selector: DataSelectorType.pick,
+      view: view,
+    );
+
+    final first = pipeline.serve('/first');
+    final second = pipeline.serve('/second');
+    await Future<void>.delayed(Duration.zero);
+    answer.complete();
+
+    expect(((await first) as FixtureServed).payload, 'b of first');
+    expect(((await second) as FixtureServed).payload, 'b of second');
+  });
+
   test('picking one of two same-named documents serves the one picked',
       () async {
     final collection = FixtureCollection(

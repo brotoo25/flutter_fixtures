@@ -66,7 +66,8 @@ class FixtureServed extends FixtureOutcome {
 }
 
 /// A user's choice, with the chosen document's position in the collection
-/// the view was shown (`-1` if the view answered with a foreign document).
+/// as the view was shown it (`-1` if the view answered with a foreign
+/// document).
 typedef _Pick = ({FixtureChoice choice, int index});
 
 /// The Fixture Pipeline: everything between "here is a request" and "here
@@ -219,13 +220,13 @@ class FixturePipeline<TRequest> {
         if (pick.choice.remember) {
           _remembered[key] = pick.choice.document.identifier;
         }
-        // The pick may be one shared with a concurrent request, made on
-        // that request's collection: serve the document at the same
-        // position in this one (equal signatures mean equal layouts).
+        final chosen = pick.choice.document;
+        if (items.contains(chosen)) return chosen;
+        // The pick was shared with a concurrent request and made on that
+        // request's collection: serve the document at the same position
+        // in this one (equal signatures mean equal layouts).
         final index = pick.index;
-        return index >= 0 && index < items.length
-            ? items[index]
-            : pick.choice.document;
+        return index >= 0 && index < items.length ? items[index] : chosen;
     }
   }
 
@@ -238,13 +239,16 @@ class FixturePipeline<TRequest> {
     if (pending != null) {
       return pending;
     }
+    // The layout the signature describes, kept in case the view reorders
+    // the list it is handed.
+    final shown = List.of(fixture.items);
     late final Future<_Pick?> request;
     request = view
         .pick(fixture)
         .then<_Pick?>(
           (choice) => choice == null
               ? null
-              : (choice: choice, index: fixture.items.indexOf(choice.document)),
+              : (choice: choice, index: shown.indexOf(choice.document)),
         )
         .whenComplete(() {
       if (identical(_pendingPicks[key], request)) {
