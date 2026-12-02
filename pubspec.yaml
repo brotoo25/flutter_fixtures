@@ -3,8 +3,8 @@ description: "Flutter Fixtures Workspace"
 publish_to: none
 
 environment:
-  sdk: '>=3.6.0 <4.0.0'
-  flutter: ">=3.35.1"
+  sdk: '>=3.12.0 <4.0.0'
+  flutter: ">=3.44.0"
 
 workspace:
   - packages/flutter_fixtures_core
@@ -24,14 +24,14 @@ melos:
     # Code Quality
     analyze:
       description: Run static analysis on all packages
-      run: flutter analyze
       exec:
+        command: flutter analyze
         concurrency: 1
 
     analyze:changed:
       description: Run static analysis only on changed packages
-      run: flutter analyze
       exec:
+        command: flutter analyze
         concurrency: 1
       packageFilters:
         dirExists: lib
@@ -39,21 +39,21 @@ melos:
 
     format:
       description: Format all Dart files
-      run: dart format .
       exec:
+        command: dart format .
         concurrency: 1
 
     format:check:
       description: Check formatting without making changes
-      run: dart format --set-exit-if-changed .
       exec:
+        command: dart format --set-exit-if-changed .
         concurrency: 1
 
     # Testing
     test:
       description: Run tests for all packages
-      run: flutter test
       exec:
+        command: flutter test
         concurrency: 1
         failFast: true
       packageFilters:
@@ -61,8 +61,8 @@ melos:
 
     test:changed:
       description: Run tests only for changed packages
-      run: flutter test
       exec:
+        command: flutter test
         concurrency: 1
         failFast: true
       packageFilters:
@@ -71,8 +71,8 @@ melos:
 
     test:coverage:
       description: Run tests with coverage for all packages
-      run: flutter test --coverage
       exec:
+        command: flutter test --coverage
         concurrency: 1
       packageFilters:
         dirExists: test
@@ -80,42 +80,42 @@ melos:
     # Clean
     clean:
       description: Clean build artifacts and generated files
-      run: |
-        rm -rf build
-        rm -rf .dart_tool
-        flutter clean
       exec:
+        command: |
+          rm -rf build
+          rm -rf .dart_tool
+          flutter clean
         concurrency: 1
 
     clean:deep:
       description: Deep clean including pubspec.lock files
-      run: |
-        rm -rf build
-        rm -rf .dart_tool
-        rm -f pubspec.lock
-        flutter clean
       exec:
+        command: |
+          rm -rf build
+          rm -rf .dart_tool
+          rm -f pubspec.lock
+          flutter clean
         concurrency: 1
 
     # Build
     get:
       description: Run pub get in all packages (uses workspace resolution)
-      run: dart pub get
       exec:
+        command: dart pub get
         concurrency: 1
 
     # Publishing
     publish:check:
       description: Dry run publish for all packages
-      run: dart pub publish --dry-run
       exec:
+        command: dart pub publish --dry-run
         concurrency: 1
 
     # Dependency Management
     deps:outdated:
       description: Check for outdated dependencies
-      run: dart pub outdated
       exec:
+        command: dart pub outdated
         concurrency: 1
 
     # Combined Workflows
@@ -141,4 +141,4 @@ topics:
 
 dev_dependencies:
   flutter_lints: ^6.0.0
-  melos: ^7.3.0
+  melos: ^8.10.1
