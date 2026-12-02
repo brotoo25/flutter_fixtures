@@ -167,7 +167,7 @@
       "id": "source_seam",
       "type": "security",
       "label": "FixtureSource<TRequest>",
-      "sublabel": "resolve + data; FixtureSources composite",
+      "sublabel": "resolve + data; layered by the pipeline",
       "pos": [
         1000,
         320

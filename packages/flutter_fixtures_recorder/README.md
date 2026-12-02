@@ -208,8 +208,12 @@ FixtureRecorder(
   `sessionStoreForDirectory` falls back to `MemoryRecordingSessionStore`
   there, so recordings live for the app's lifetime.
 - Listing sessions (`recorder.sessions()`) returns lightweight
-  `RecordingSessionSummary` values — recorded payloads are not retained by
-  a listing, only by a replay.
+  `RecordingSessionSummary` values. The file store reads only the head of
+  each session file for it, so recorded payloads are neither parsed nor
+  retained by a listing, only by a replay.
+- Replay hits notify the recorder's listeners in a microtask, so an adapter
+  may be called while widgets are building (a query started from
+  `initState`, for example).
 - Request payloads are informational and never block a save: the Dio
   adapter records anything that is not plain JSON data (multipart
   `FormData`, streams) as its string form.

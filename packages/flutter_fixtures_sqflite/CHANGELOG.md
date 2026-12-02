@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.0
+
+* **BREAKING**: rows returned by `RealDatabaseAdapter` are sqflite's own
+  rows, no longer copied one by one — and therefore read-only, as they are
+  when you use sqflite directly. Rows served from fixtures and from replayed
+  recordings are read-only too, so both modes behave alike. Copy a row
+  (`Map.of(row)`) before changing it. A 10,000-row query measured 11 ms
+  with the copy and 7 ms without.
+
+* `FixtureDatabase` is now actually marked `@Deprecated` (the annotation was
+  inside a doc comment); use `FixtureDatabaseAdapter`.
+
+* The docs state that `DatabaseAdapter` does not cover sqflite's
+  `transaction` and `batch`.
+
+* Update to `flutter_fixtures_core` 0.4.0.
+
 ## 0.3.1
 
 * `RecorderDatabaseAdapter` runs statements through core's

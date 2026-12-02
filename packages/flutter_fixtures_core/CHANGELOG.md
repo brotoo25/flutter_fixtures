@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.4.0
+
+* **BREAKING**: `FixtureSources` and `HttpFixtureSources` are removed.
+  `FixturePipeline` consults several sources itself: replace
+  `source: HttpFixtureSources([a, b])` with `sources: [a, b]`. A single
+  source is still `source: a`, and `pipeline.source` is now
+  `pipeline.sources`. Sources no longer have to hand out their own document
+  instances.
+
+* **BREAKING**: fixture files for a request with query values are tried
+  most specific first — values (`GET_search_2_test.json`), then
+  `GET_search_*_*.json`, then `GET_search_{{page}}_{{q}}.json`, then the
+  query-less `GET_search.json`. The query-less file used to be tried first
+  and shadowed the others.
+
+* Prefer `{{key}}` placeholders over `*` in fixture file names: `*` is not a
+  legal file-name character on Windows. Existing `*` files still match.
+
+* A fixture document can state its HTTP status explicitly: `"status": 200`
+  in a fixture file, `statusCode:` on `FixtureDocument`. A 3-digit code at
+  the start of the description still works when no status is given.
+  `OpenApiFixtureSource` sets the status on the documents it builds.
+
+* `DataSelectorType.defaultValue` on a collection with no default document
+  throws a `StateError` that names the collection (it used to say only
+  "No element").
+
+* `OpenApiFixtureSource` indexes the spec once when it loads, and concurrent
+  first requests share one load instead of each loading the spec.
+
+* A zero `delay` no longer waits for a timer before a response is served.
+
+* Minimum Flutter is stated as 3.27, which the Dart 3.6 constraint already
+  required.
+
 ## 0.3.1
 
 * `TrafficRecorder.run` (an extension on the seam) owns the record-and-replay

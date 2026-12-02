@@ -15,9 +15,9 @@ This package provides a fixture-backed `DatabaseAdapter` for SQLite, allowing yo
 
 ## 📦 What's Included
 
-### FixtureDatabase
+### FixtureDatabaseAdapter
 
-A drop-in replacement for sqflite's `Database` that returns fixture data. Provides the same familiar API (`query`, `insert`, `update`, `delete`) so you can swap between fixture and real databases easily.
+A stand-in for sqflite's `Database` that returns fixture data. Provides the same statement-level API (`query`, `insert`, `update`, `delete` and their raw forms) so you can swap between fixture and real databases easily. `transaction` and `batch` are not covered, and rows are read-only, as sqflite's are — copy a row (`Map.of(row)`) before changing it.
 
 ### SqfliteFileFixtureSource
 
@@ -87,9 +87,9 @@ assets/
 
 ## 💡 Usage
 
-### Using FixtureDatabase (Recommended)
+### Using FixtureDatabaseAdapter (Recommended)
 
-Use `FixtureDatabaseAdapter` as a drop-in replacement for sqflite's `Database`:
+Use `FixtureDatabaseAdapter` in place of sqflite's `Database` for statement-level calls:
 
 ```dart
 import 'package:flutter_fixtures_sqflite/flutter_fixtures_sqflite.dart';

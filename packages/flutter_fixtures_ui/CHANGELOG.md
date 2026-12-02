@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0
+
+* **BREAKING**: requires Flutter 3.35 (Dart 3.9). The dialog uses
+  `RadioGroup`, which older Flutter versions do not have; the previous
+  constraint (`>=3.0.0`) let them resolve the package and then fail to
+  compile.
+
+* The dialog is built from `RadioListTile` and `CheckboxListTile`; the whole
+  "Remember" row is now tappable.
+
+* Update to `flutter_fixtures_core` 0.4.0.
+
 ## 0.3.0
 
 * Update to `flutter_fixtures_core` 0.3.0. No API changes in this package.

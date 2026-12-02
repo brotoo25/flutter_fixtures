@@ -85,9 +85,9 @@ final response = await dio.get('/users');
   <img src="https://raw.githubusercontent.com/brotoo25/flutter_fixtures/main/docs/readme/pipeline.svg" width="100%" alt="A request is matched against sources in order (fixture files, OpenAPI spec, your source), one response is selected by strategy (default, random, pick), a delay is applied, and the answer is returned. A second lane records every response and replays it in order.">
 </p>
 
-**1. The request becomes a file name.** `GET /users` looks for `GET_users.json`; slashes become underscores. Query values are tried in sorted-key order: `GET_search_2_test.json` for `/search?q=test&page=2`, then wildcards `GET_search_*_*.json` or `GET_search_{{page}}_{{q}}.json`. The first file that exists wins.
+**1. The request becomes a file name.** `GET /users` looks for `GET_users.json`; slashes become underscores. For a request with query values, the most specific file wins: `GET_search_2_test.json` for `/search?q=test&page=2` (values in sorted-key order), then `GET_search_{{page}}_{{q}}.json`, which matches any values, then plain `GET_search.json`.
 
-**2. Sources are consulted in order.** Fixture files first, then an OpenAPI spec if you add one, then any `FixtureSource` of your own, combined with `HttpFixtureSources`. The first source that resolves the request provides the collection.
+**2. Sources are consulted in order.** Fixture files first, then an OpenAPI spec if you add one, then any `FixtureSource` of your own: pass them to the pipeline as `sources: [...]`. The first source that resolves the request provides the collection.
 
 **3. One response is selected.**
 
@@ -106,7 +106,8 @@ final response = await dio.get('/users');
 | `description` | Title of the collection, shown in the pick dialog |
 | `values[]` | The possible responses |
 | `values[].identifier` | Label of one response |
-| `values[].description` | Its status: the first three characters become the HTTP status code |
+| `values[].description` | Its description. A leading 3-digit code (`"200 Success"`) is the HTTP status, unless `status` is set |
+| `values[].status` | The HTTP status code, when the description does not start with one |
 | `values[].default` | Marks the response used by `defaultValue` |
 | `values[].data` | The inline payload |
 | `values[].dataPath` | A JSON file relative to the fixtures folder, for large payloads. Use instead of `data`, and list its subfolder (for example `assets/fixtures/data/`) in `pubspec.yaml` too. |
@@ -148,10 +149,10 @@ If your API ships an OpenAPI 3.x document, drop it in your assets and every docu
 ```dart
 FixturesInterceptor(
   pipeline: FixturePipeline(
-    source: HttpFixtureSources([
+    sources: [
       HttpFileFixtureSource(),
       OpenApiFixtureSource(specPath: 'assets/fixtures/openapi.json'),
-    ]),
+    ],
     selector: DataSelectorType.pick,
   ),
 )

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.0
+
+* Fix: a replay hit decided while widgets were building — a database query
+  started from `initState`, with the toolbar elsewhere in the tree — threw
+  "setState() or markNeedsBuild() called during build". Replay hits now
+  notify listeners in a microtask; hits decided in the same turn share one
+  notification. `replayedCount` and `replayServeOrder` still update
+  immediately.
+
+* `FileRecordingSessionStore.list` reads only the head of each session file
+  instead of parsing every recorded payload. Session files now carry an
+  `interactionCount` field ahead of `interactions`; files written by
+  earlier versions still list (they are parsed in full) and still load.
+  Listing ten sessions totalling 15 MB went from 121 ms to 9 ms.
+
+* `SessionReplay.serveOrder` is a read-only live view instead of a copy
+  made on every read.
+
+* The package also re-exports `RecordedSources` and the
+  `TrafficRecorder.run` extension from core.
+
+* Update to `flutter_fixtures_core` 0.4.0.
+
 ## 0.3.0
 
 * Version aligned with the rest of the Flutter Fixtures packages. No functional changes since 0.1.0.
