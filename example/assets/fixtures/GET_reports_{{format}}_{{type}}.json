@@ -1,5 +1,5 @@
 {
-  "description": "Reports with any type and format (double wildcard - Priority 3)",
+  "description": "Reports with any type and format ({{format}} and {{type}} placeholders)",
   "values": [
     {
       "identifier": "Sales Report Generated",

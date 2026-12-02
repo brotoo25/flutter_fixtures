@@ -36,10 +36,10 @@ class _AdvancedExamplePageState extends State<AdvancedExamplePage> {
     dio.interceptors.add(
       FixturesInterceptor(
         pipeline: FixturePipeline(
-          source: HttpFixtureSources([
+          sources: [
             HttpFileFixtureSource(),
             OpenApiFixtureSource(specPath: 'assets/fixtures/openapi.json'),
-          ]),
+          ],
           selector: _getDataSelectorType(),
           view: FixturesDialogView(
             contextProvider: () => widget.navigatorKey.currentContext!,
@@ -198,7 +198,7 @@ class _AdvancedExamplePageState extends State<AdvancedExamplePage> {
             ),
             const SizedBox(height: 24),
             const Text(
-              'Advanced Wildcard Pattern Testing:',
+              'Fixture file matching:',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
@@ -217,15 +217,16 @@ class _AdvancedExamplePageState extends State<AdvancedExamplePage> {
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   SizedBox(height: 4),
-                  Text('• Health Check: Exact match (Priority 1)',
+                  Text('• Health Check: path only (GET_health.json)',
                       style: TextStyle(fontSize: 12)),
-                  Text('• User Profile: Single wildcard (Priority 3)',
+                  Text('• User Profile: one {{id}} placeholder',
                       style: TextStyle(fontSize: 12)),
-                  Text('• Report: Double wildcard (Priority 3)',
+                  Text('• Report: {{format}} and {{type}} placeholders',
                       style: TextStyle(fontSize: 12)),
-                  Text('• Search Results: Mustache pattern (Priority 4)',
+                  Text('• Search Results: {{page}} and {{q}} placeholders',
                       style: TextStyle(fontSize: 12)),
-                  Text('• File Download: Fallback mustache (Priority 5)',
+                  Text(
+                      '• File Download: {{category}} and {{filename}} placeholders',
                       style: TextStyle(fontSize: 12)),
                   Text('• Product Details: OpenAPI spec examples (Fallback)',
                       style: TextStyle(fontSize: 12)),
@@ -249,18 +250,18 @@ class _AdvancedExamplePageState extends State<AdvancedExamplePage> {
               isExpanded: true,
               items: const [
                 DropdownMenuItem(
-                    value: 'health', child: Text('Health Check (Exact Match)')),
+                    value: 'health', child: Text('Health Check (Path Only)')),
                 DropdownMenuItem(
                     value: 'user',
-                    child: Text('User Profile (Single Wildcard)')),
+                    child: Text('User Profile (One Placeholder)')),
                 DropdownMenuItem(
-                    value: 'report', child: Text('Report (Double Wildcard)')),
+                    value: 'report', child: Text('Report (Two Placeholders)')),
                 DropdownMenuItem(
                     value: 'search',
-                    child: Text('Search Results (Mustache Pattern)')),
+                    child: Text('Search Results (Two Placeholders)')),
                 DropdownMenuItem(
                     value: 'file',
-                    child: Text('File Download (Fallback Mustache)')),
+                    child: Text('File Download (Two Placeholders)')),
                 DropdownMenuItem(
                     value: 'openapi',
                     child: Text('Product Details (OpenAPI Examples)')),

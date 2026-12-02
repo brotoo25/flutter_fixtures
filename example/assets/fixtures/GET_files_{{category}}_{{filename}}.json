@@ -1,5 +1,5 @@
 {
-  "description": "File download with category and filename (fallback mustache - Priority 5)",
+  "description": "File download with category and filename ({{category}} and {{filename}} placeholders)",
   "values": [
     {
       "identifier": "File Download Ready",
