@@ -1,5 +1,5 @@
 name: flutter_fixtures_dio
-description: "Dio implementation for Flutter Fixtures"
+description: "Dio interceptor that answers HTTP requests from JSON fixture files or an OpenAPI spec. Mock an API for Flutter tests and demos; pairs with flutter_fixtures_recorder."
 version: 0.4.0
 homepage: https://github.com/brotoo25/flutter_fixtures
 repository: https://github.com/brotoo25/flutter_fixtures
@@ -26,6 +26,7 @@ dev_dependencies:
 
 topics:
   - mock
-  - http
   - testing
-  - fixtures
+  - http
+  - dio
+  - openapi

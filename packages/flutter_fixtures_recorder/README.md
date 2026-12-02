@@ -1,7 +1,10 @@
 # Flutter Fixtures Recorder
 
-Record real request/response traffic and replay it later, in order — for
-product demonstrations, offline environments, and repeatable simulations.
+Record real request/response traffic in a Flutter app and replay it later
+without the real backend. It works for HTTP (Dio) and sqflite, and for
+other data sources through an adapter you write. Use it for product demos, offline environments, and repeatable
+scenarios that tests, CI jobs or AI coding agents run with no user
+interaction. Part of [Flutter Fixtures](https://pub.dev/packages/flutter_fixtures).
 
 The recorder is a self-contained module: nothing else in Flutter Fixtures
 depends on it, and adding it to an app changes nothing until you press
@@ -145,6 +148,55 @@ switch (recorder.decide(() => request)) {
 Keep the target **normalized** (the same logical request must always
 produce the same target) and the response **JSON-encodable** — a
 persistent store refuses anything else loudly at save time.
+
+## Headless record and replay
+
+Nothing here needs the toolbar. A session is plain JSON: record it once,
+commit the file, and replay it in later runs with no dialog and no network.
+
+```dart
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_fixtures_dio/flutter_fixtures_dio.dart';
+import 'package:flutter_fixtures_recorder/flutter_fixtures_recorder.dart';
+
+final sessionFile = File('test/sessions/users.json');
+final recorder = FixtureRecorder(store: MemoryRecordingSessionStore());
+final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'))
+  ..interceptors.add(RecorderInterceptor(
+    recorder: recorder,
+    // During replay, fail any request the session has no answer for.
+    onReplayMiss: ReplayMissBehavior.reject,
+  ));
+
+// Run once, against the real API, to record the session.
+Future<void> record() async {
+  recorder.startRecording();
+  await dio.get('/users');
+  final session = await recorder.stopRecording(name: 'Users');
+  sessionFile
+    ..createSync(recursive: true)
+    ..writeAsStringSync(jsonEncode(session!.toJson()));
+}
+
+// In every later run, replay it: the request is answered from the file.
+Future<void> replay() async {
+  recorder.startReplayOf(RecordingSession.fromJson(
+    jsonDecode(sessionFile.readAsStringSync()),
+  ));
+  await dio.get('/users');
+}
+```
+
+Record from the running app, or from a `test()` in a file that has no `testWidgets` and never calls `TestWidgetsFlutterBinding.ensureInitialized()`. Once Flutter's test binding starts, every real HTTP request in that file gets an empty 400 response instead of reaching the network. Repeats of the same request are answered with the recorded responses in order, and once those run out the request is a miss. A recording holds real requests and responses, so record against test data and check it for sensitive values before committing it.
+
+During replay, `ReplayMissBehavior.reject` fails any request the session
+has no answer left for, so a replay never reaches the real source.
+`recorder.restartReplay()` rewinds the session for another pass. A
+[test in the repository](https://github.com/brotoo25/flutter_fixtures/blob/main/packages/flutter_fixtures_dio/test/readme_headless_recipes_test.dart) covers this recipe with in-memory
+fixtures in place of the network.
 
 ## Bring your own UI
 

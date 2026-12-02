@@ -2,7 +2,7 @@
 
 [![pub package](https://img.shields.io/pub/v/flutter_fixtures_sqflite.svg)](https://pub.dev/packages/flutter_fixtures_sqflite)
 
-SQLite/sqflite implementation for the Flutter Fixtures library. Mock database queries with fixture files for testing and development.
+Mock sqflite (SQLite) database queries in Flutter with JSON fixture files. With [`flutter_fixtures_recorder`](https://pub.dev/packages/flutter_fixtures_recorder), real queries can also be recorded once and replayed later. Use it to build and test screens before the schema exists, and to run tests and CI without a real database. Part of [Flutter Fixtures](https://pub.dev/packages/flutter_fixtures).
 
 ## 🎯 Purpose
 
@@ -38,8 +38,10 @@ Add the package to your `pubspec.yaml`:
 ```yaml
 dependencies:
   flutter_fixtures_sqflite: ^0.4.0
-  sqflite: ^2.4.1
+  sqflite: ^2.4.6
 ```
+
+`sqflite` 2.4.6 requires Flutter 3.44 and Dart 3.12 or later. On an older SDK, use `sqflite: ^2.4.1` so pub can select a compatible version.
 
 ## 📁 Fixture File Structure
 
@@ -86,6 +88,8 @@ assets/
 ```
 
 ## 💡 Usage
+
+For tests, CI and AI coding agents, use `DataSelectorType.defaultValue` as below: no dialog is shown. A fixture with one result returns it; with several, mark one with `"default": true`. To replay recorded queries with no UI, wrap your database adapter in `RecorderDatabaseAdapter` (see Record & replay below) and drive the recorder from code as in the [recorder package](https://pub.dev/packages/flutter_fixtures_recorder).
 
 ### Using FixtureDatabaseAdapter (Recommended)
 
@@ -183,7 +187,7 @@ Files should be named based on the query operation and table:
 
 ## 📄 License
 
-MIT License - see [LICENSE](LICENSE) for details.
+MIT License - see [LICENSE](https://github.com/brotoo25/flutter_fixtures/blob/main/LICENSE) for details.
 
 
 ## Record & replay
@@ -192,7 +196,7 @@ This package also ships `RecorderDatabaseAdapter`, a record & replay
 decorator over any `DatabaseAdapter`: capture real query results and
 mutations while exercising the app, then replay them later in recorded
 order — without touching the database. The engine and UI tools live in
-[`flutter_fixtures_recorder`](../flutter_fixtures_recorder); this
+[`flutter_fixtures_recorder`](https://pub.dev/packages/flutter_fixtures_recorder); this
 adapter only talks to the thin `TrafficRecorder` seam in core.
 
 ```dart

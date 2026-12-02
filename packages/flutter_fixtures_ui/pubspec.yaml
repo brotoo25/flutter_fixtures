@@ -1,5 +1,5 @@
 name: flutter_fixtures_ui
-description: "UI components for Flutter Fixtures"
+description: "In-app dialog for choosing which mock response a request gets: success, empty or error. The response picker of Flutter Fixtures, for manual testing and demos."
 version: 0.5.0
 homepage: https://github.com/brotoo25/flutter_fixtures
 repository: https://github.com/brotoo25/flutter_fixtures
@@ -25,8 +25,8 @@ dev_dependencies:
 
 topics:
   - mock
-  - ui
   - testing
   - fixtures
+  - ui
 
 

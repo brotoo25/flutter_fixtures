@@ -12,6 +12,8 @@ Flutter Fixtures sits between your app and its data. The requests you already ma
 
 Use it to build screens before the API exists, demo without a network, and reproduce the edge cases that are hard to hit for real.
 
+It works as a mock API layer for Flutter: stand in for a backend that does not exist yet, generate responses from an OpenAPI spec, run widget and integration tests without a network, and record real traffic once to replay it later. None of it needs a person at the screen, so tests, CI and AI coding agents can run it unattended: see [Headless use](#headless-use-tests-ci-and-ai-agents).
+
 <p align="center">
   <img src="docs/recording.gif" width="230" alt="The example app making a request twice and picking a different fixture response each time">
   &nbsp;&nbsp;&nbsp;&nbsp;
@@ -79,6 +81,65 @@ final response = await dio.get('/users');
 
 > [!TIP]
 > Use `DataSelectorType.defaultValue` for automated tests and CI, and `DataSelectorType.random` to shake loose state bugs during development. The dialog is for humans.
+
+## Headless use: tests, CI and AI agents
+
+The response-picker dialog is for a person at the screen. Code can do the same job in two ways: serve each endpoint's default response, or replay a recorded session. Both run with no user interaction and no backend, so a test, a CI job or an AI coding agent can use them unattended.
+
+**Serve default responses.** Write one fixture file per endpoint, or point `OpenApiFixtureSource` at an OpenAPI 3.x JSON spec. A fixture file with one response serves it; with several, mark one with `"default": true`, or the request fails. A spec serves the first 2xx response of each operation, or the first response if none is 2xx.
+
+```dart
+dio.interceptors.add(FixturesInterceptor(
+  pipeline: FixturePipeline(
+    source: HttpFileFixtureSource(),
+    selector: DataSelectorType.defaultValue, // no dialog
+  ),
+));
+```
+
+`HttpFileFixtureSource` reads fixtures through Flutter's asset bundle. Where there is none, such as a plain `test()`, pass your own `FixtureAssetLoader` (one method, `Future<String> load(String path)`) as `assetLoader:` to read them from a map or from disk.
+
+**Replay a recorded session.** A session is plain JSON: record it once, commit the file, and replay it in later runs with no dialog and no network (needs [`flutter_fixtures_recorder`](packages/flutter_fixtures_recorder/README.md)).
+
+```dart
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_fixtures_dio/flutter_fixtures_dio.dart';
+import 'package:flutter_fixtures_recorder/flutter_fixtures_recorder.dart';
+
+final sessionFile = File('test/sessions/users.json');
+final recorder = FixtureRecorder(store: MemoryRecordingSessionStore());
+final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'))
+  ..interceptors.add(RecorderInterceptor(
+    recorder: recorder,
+    // During replay, fail any request the session has no answer for.
+    onReplayMiss: ReplayMissBehavior.reject,
+  ));
+
+// Run once, against the real API, to record the session.
+Future<void> record() async {
+  recorder.startRecording();
+  await dio.get('/users');
+  final session = await recorder.stopRecording(name: 'Users');
+  sessionFile
+    ..createSync(recursive: true)
+    ..writeAsStringSync(jsonEncode(session!.toJson()));
+}
+
+// In every later run, replay it: the request is answered from the file.
+Future<void> replay() async {
+  recorder.startReplayOf(RecordingSession.fromJson(
+    jsonDecode(sessionFile.readAsStringSync()),
+  ));
+  await dio.get('/users');
+}
+```
+
+Record from the running app, or from a `test()` in a file that has no `testWidgets` and never calls `TestWidgetsFlutterBinding.ensureInitialized()`. Once Flutter's test binding starts, every real HTTP request in that file gets an empty 400 response instead of reaching the network. Repeats of the same request are answered with the recorded responses in order, and once those run out the request is a miss. A recording holds real requests and responses, so record against test data and check it for sensitive values before committing it.
+
+A [test in the repository](packages/flutter_fixtures_dio/test/readme_headless_recipes_test.dart) covers both recipes, using in-memory fixtures in place of the asset bundle and the network.
 
 ## How it works
 

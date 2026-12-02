@@ -1,5 +1,5 @@
 name: flutter_fixtures_sqflite
-description: "SQLite/sqflite implementation for Flutter Fixtures - mock database queries with fixture files"
+description: "Mock sqflite database queries in Flutter with JSON fixture files. Swap the real database for fixtures in tests and demos; pairs with flutter_fixtures_recorder."
 version: 0.4.0
 homepage: https://github.com/brotoo25/flutter_fixtures
 repository: https://github.com/brotoo25/flutter_fixtures
@@ -27,9 +27,9 @@ dev_dependencies:
 
 topics:
   - mock
+  - testing
   - database
   - sqlite
-  - testing
-  - fixtures
+  - sqflite
 
 flutter:
