@@ -214,34 +214,35 @@ class FixturePipeline<TRequest> {
         for (final item in items) {
           if (item.identifier == rememberedId) return item;
         }
+        // This request's layout, the one its signature describes, kept in
+        // case the view reorders a list it is handed.
+        final layout = List.of(items);
         // A cancelled pick (null) propagates instead of silently choosing.
-        final pick = await _pickOnce(key, fixture, view);
+        final pick = await _pickOnce(key, fixture, layout, view);
         if (pick == null) return null;
         if (pick.choice.remember) {
           _remembered[key] = pick.choice.document.identifier;
         }
-        final chosen = pick.choice.document;
-        if (items.contains(chosen)) return chosen;
-        // The pick was shared with a concurrent request and made on that
-        // request's collection: serve the document at the same position
-        // in this one (equal signatures mean equal layouts).
+        // The pick may be one shared with a concurrent request and made on
+        // that request's collection: serve the document at the same
+        // position in this one (equal signatures mean equal layouts).
         final index = pick.index;
-        return index >= 0 && index < items.length ? items[index] : chosen;
+        return index >= 0 && index < layout.length
+            ? layout[index]
+            : pick.choice.document;
     }
   }
 
   Future<_Pick?> _pickOnce(
     String key,
     FixtureCollection fixture,
+    List<FixtureDocument> shown,
     DataSelectorView view,
   ) {
     final pending = _pendingPicks[key];
     if (pending != null) {
       return pending;
     }
-    // The layout the signature describes, kept in case the view reorders
-    // the list it is handed.
-    final shown = List.of(fixture.items);
     late final Future<_Pick?> request;
     request = view
         .pick(fixture)

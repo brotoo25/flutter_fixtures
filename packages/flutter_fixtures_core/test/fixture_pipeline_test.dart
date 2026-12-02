@@ -285,6 +285,41 @@ void main() {
     expect(((await second) as FixtureServed).payload, 'b of second');
   });
 
+  test('a shared pick is by position, even over the same documents', () async {
+    final documents = [
+      for (final payload in ['first', 'second'])
+        FixtureDocument(
+          identifier: 'Ready',
+          description: '200 OK',
+          defaultOption: false,
+          data: payload,
+        ),
+    ];
+    final answer = Completer<void>();
+    final pipeline = FixturePipeline<String>(
+      source: _InlineSource({
+        '/forward': FixtureCollection(description: 'Status', items: documents),
+        '/reversed': FixtureCollection(
+          description: 'Status',
+          items: documents.reversed.toList(),
+        ),
+      }),
+      selector: DataSelectorType.pick,
+      view: _FakeView((fixture) async {
+        await answer.future;
+        return FixtureChoice(document: fixture.items[1]);
+      }),
+    );
+
+    final forward = pipeline.serve('/forward');
+    final reversed = pipeline.serve('/reversed');
+    await Future<void>.delayed(Duration.zero);
+    answer.complete();
+
+    expect(((await forward) as FixtureServed).payload, 'second');
+    expect(((await reversed) as FixtureServed).payload, 'first');
+  });
+
   test('picking one of two same-named documents serves the one picked',
       () async {
     final collection = FixtureCollection(
