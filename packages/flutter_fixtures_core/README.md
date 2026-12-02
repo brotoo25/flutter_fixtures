@@ -2,7 +2,7 @@
 
 [![pub package](https://img.shields.io/pub/v/flutter_fixtures_core.svg)](https://pub.dev/packages/flutter_fixtures_core)
 
-Core interfaces and domain models for the Flutter Fixtures library. This package provides the foundational abstractions that enable extensible fixture-based mocking.
+The core of [Flutter Fixtures](https://pub.dev/packages/flutter_fixtures), a mock API layer for Flutter. It loads mock responses from JSON fixture files or OpenAPI 3.x JSON specs, selects which one to return, simulates delays, and defines the interfaces for custom fixture sources and for record and replay. It has no UI and no HTTP client.
 
 ## 🎯 Purpose
 
@@ -112,28 +112,12 @@ the pipeline; build it once for the lifetime you want choices remembered.
 Delays are plain `Duration`s; `DataSelectorDelay` names four presets:
 
 ```dart
-// Use predefined delays
-await selector.select(
-  fixture,
-  view,
-  DataSelectorType.random,
-  delay: DataSelectorDelay.moderate, // 500ms delay
-);
-
-// Or create custom delays
-await selector.select(
-  fixture,
-  view,
-  DataSelectorType.random,
-  delay: const Duration(milliseconds: 1500), // 1.5 second delay
-);
-
-// Default is instant (no delay)
-await selector.select(
-  fixture,
-  view,
-  DataSelectorType.random,
-  // delay defaults to DataSelectorDelay.instant
+FixturePipeline(
+  source: HttpFileFixtureSource(),
+  selector: DataSelectorType.random,
+  delay: DataSelectorDelay.moderate, // ~500 ms
+  // delay: const Duration(milliseconds: 1500), // or any Duration
+  // omitted: DataSelectorDelay.instant
 );
 ```
 

@@ -3,11 +3,13 @@
 [![pub package](https://img.shields.io/pub/v/flutter_fixtures_ui.svg)](https://pub.dev/packages/flutter_fixtures_ui)
 
 <div align="center">
-  <img src="../../docs/pick.png" alt="Fixtures UI Demo" width="300"/>
+  <img src="https://raw.githubusercontent.com/brotoo25/flutter_fixtures/main/docs/pick.png" alt="Fixtures UI Demo" width="300"/>
   <p><em>Interactive fixture selection with beautiful Material Design</em></p>
 </div>
 
-Pre-built UI components for interactive fixture selection in the Flutter Fixtures library. This package provides ready-to-use dialogs and components that let users choose which fixture response to return.
+The in-app response picker of [Flutter Fixtures](https://pub.dev/packages/flutter_fixtures), a mock API layer for Flutter. Pass a `FixturesDialogView` to a pipeline that uses `DataSelectorType.pick`, and a dialog asks which response to return, such as success, empty or error. A fixture with a single response, or a remembered choice, is served without asking.
+
+The dialog is for a person at the screen. Tests, CI and AI coding agents do not need this package: they serve default responses or replay a recorded session from code, as shown in [Headless use](https://github.com/brotoo25/flutter_fixtures#headless-use-tests-ci-and-ai-agents).
 
 ## 🎯 Purpose
 
@@ -55,7 +57,7 @@ The `FixturesDialogView` provides:
 - **Scrollable**: Handles long lists of fixtures gracefully
 
 <div align="center">
-  <img src="../../docs/pick.png" alt="Fixtures Dialog" width="300"/>
+  <img src="https://raw.githubusercontent.com/brotoo25/flutter_fixtures/main/docs/pick.png" alt="Fixtures Dialog" width="300"/>
   <p><em>Clean Material Design fixture selection dialog</em></p>
 </div>
 

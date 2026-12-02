@@ -1,5 +1,5 @@
 name: flutter_fixtures_recorder
-description: "Record and replay real request/response traffic for demos and offline use"
+description: "Record real Flutter app traffic through Dio, sqflite or custom adapters and replay it without the backend. Save sessions for offline tests, demos and CI."
 version: 0.5.0
 homepage: https://github.com/brotoo25/flutter_fixtures
 repository: https://github.com/brotoo25/flutter_fixtures
@@ -26,6 +26,7 @@ dev_dependencies:
 
 topics:
   - mock
-  - http
   - testing
-  - fixtures
+  - http
+  - replay
+  - offline

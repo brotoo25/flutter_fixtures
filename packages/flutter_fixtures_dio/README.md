@@ -3,11 +3,11 @@
 [![pub package](https://img.shields.io/pub/v/flutter_fixtures_dio.svg)](https://pub.dev/packages/flutter_fixtures_dio)
 
 <div align="center">
-  <img src="../../docs/recording.gif" alt="Dio Fixtures Demo" width="400"/>
+  <img src="https://raw.githubusercontent.com/brotoo25/flutter_fixtures/main/docs/recording.gif" alt="Dio Fixtures Demo" width="400"/>
   <p><em>Seamless Dio request interception with fixture files</em></p>
 </div>
 
-Dio HTTP client implementation for the Flutter Fixtures library. This package provides a seamless way to intercept Dio requests and return mock responses from fixture files.
+A Dio interceptor that mocks your HTTP API: requests are answered from JSON fixture files or an OpenAPI 3.x spec instead of a live backend. With [`flutter_fixtures_recorder`](https://pub.dev/packages/flutter_fixtures_recorder), real traffic can also be recorded once and replayed later. Use it to stand in for an API that does not exist yet and to run widget and integration tests without a network: see [Headless use](#headless-use-tests-ci-and-ai-agents). Part of [Flutter Fixtures](https://pub.dev/packages/flutter_fixtures).
 
 ## Quick Start
 
@@ -16,7 +16,7 @@ Add the dependency to your `pubspec.yaml`:
 ```yaml
 dependencies:
   flutter_fixtures_dio: ^0.4.0
-  dio: ^5.4.3+1
+  dio: ^5.11.1
 ```
 
 Set up the interceptor:
@@ -39,7 +39,7 @@ dio.interceptors.add(
 That's it! Your Dio requests will now return mock responses from fixture files.
 
 <div align="center">
-  <img src="../../docs/recording.gif" alt="Dio Interceptor in Action" width="400"/>
+  <img src="https://raw.githubusercontent.com/brotoo25/flutter_fixtures/main/docs/recording.gif" alt="Dio Interceptor in Action" width="400"/>
   <p><em>Dio interceptor returning mock responses from fixture files</em></p>
 </div>
 
@@ -57,7 +57,7 @@ A Dio interceptor that automatically intercepts HTTP requests and returns mock r
 ```yaml
 dependencies:
   flutter_fixtures_dio: ^0.4.0
-  dio: ^5.4.3+1
+  dio: ^5.11.1
 ```
 
 2. Create your fixture files in `assets/fixtures/` directory
@@ -117,11 +117,11 @@ selector: DataSelectorType.pick
   <table>
     <tr>
       <td align="center">
-        <img src="../../docs/default.png" alt="Default Selection" width="250"/>
+        <img src="https://raw.githubusercontent.com/brotoo25/flutter_fixtures/main/docs/default.png" alt="Default Selection" width="250"/>
         <br><em>Automatic default selection</em>
       </td>
       <td align="center">
-        <img src="../../docs/pick.png" alt="Pick Selection" width="250"/>
+        <img src="https://raw.githubusercontent.com/brotoo25/flutter_fixtures/main/docs/pick.png" alt="Pick Selection" width="250"/>
         <br><em>User-driven selection</em>
       </td>
     </tr>
@@ -285,6 +285,65 @@ fixtures as you need them. Any `HttpFixtureSource` implementation can join
 the list — files and OpenAPI are the built-in ones, and you can plug in
 your own for other API description formats.
 
+## Headless use: tests, CI and AI agents
+
+The response-picker dialog is for a person at the screen. Code can do the same job in two ways: serve each endpoint's default response, or replay a recorded session. Both run with no user interaction and no backend, so a test, a CI job or an AI coding agent can use them unattended.
+
+**Serve default responses.** Write one fixture file per endpoint, or point `OpenApiFixtureSource` at an OpenAPI 3.x JSON spec. A fixture file with one response serves it; with several, mark one with `"default": true`, or the request fails. A spec serves the first 2xx response of each operation, or the first response if none is 2xx. `FixturePipeline` and the fixture sources come from `package:flutter_fixtures_core/flutter_fixtures_core.dart`.
+
+```dart
+dio.interceptors.add(FixturesInterceptor(
+  pipeline: FixturePipeline(
+    source: HttpFileFixtureSource(),
+    selector: DataSelectorType.defaultValue, // no dialog
+  ),
+));
+```
+
+`HttpFileFixtureSource` reads fixtures through Flutter's asset bundle. Where there is none, such as a plain `test()`, pass your own `FixtureAssetLoader` (one method, `Future<String> load(String path)`) as `assetLoader:` to read them from a map or from disk.
+
+**Replay a recorded session.** A session is plain JSON: record it once, commit the file, and replay it in later runs with no dialog and no network (needs [`flutter_fixtures_recorder`](https://pub.dev/packages/flutter_fixtures_recorder)).
+
+```dart
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_fixtures_dio/flutter_fixtures_dio.dart';
+import 'package:flutter_fixtures_recorder/flutter_fixtures_recorder.dart';
+
+final sessionFile = File('test/sessions/users.json');
+final recorder = FixtureRecorder(store: MemoryRecordingSessionStore());
+final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'))
+  ..interceptors.add(RecorderInterceptor(
+    recorder: recorder,
+    // During replay, fail any request the session has no answer for.
+    onReplayMiss: ReplayMissBehavior.reject,
+  ));
+
+// Run once, against the real API, to record the session.
+Future<void> record() async {
+  recorder.startRecording();
+  await dio.get('/users');
+  final session = await recorder.stopRecording(name: 'Users');
+  sessionFile
+    ..createSync(recursive: true)
+    ..writeAsStringSync(jsonEncode(session!.toJson()));
+}
+
+// In every later run, replay it: the request is answered from the file.
+Future<void> replay() async {
+  recorder.startReplayOf(RecordingSession.fromJson(
+    jsonDecode(sessionFile.readAsStringSync()),
+  ));
+  await dio.get('/users');
+}
+```
+
+Record from the running app, or from a `test()` in a file that has no `testWidgets` and never calls `TestWidgetsFlutterBinding.ensureInitialized()`. Once Flutter's test binding starts, every real HTTP request in that file gets an empty 400 response instead of reaching the network. Repeats of the same request are answered with the recorded responses in order, and once those run out the request is a miss. A recording holds real requests and responses, so record against test data and check it for sensitive values before committing it.
+
+A [test in the repository](https://github.com/brotoo25/flutter_fixtures/blob/main/packages/flutter_fixtures_dio/test/readme_headless_recipes_test.dart) covers both recipes, using in-memory fixtures in place of the asset bundle and the network.
+
 ## Advanced Usage
 
 ### Response Headers
@@ -329,7 +388,7 @@ dio.interceptors.add(
 This will show a dialog allowing users to choose which fixture response to return.
 
 <div align="center">
-  <img src="../../docs/pick.png" alt="UI Selector Dialog" width="300"/>
+  <img src="https://raw.githubusercontent.com/brotoo25/flutter_fixtures/main/docs/pick.png" alt="UI Selector Dialog" width="300"/>
   <p><em>Interactive fixture selection with UI dialog</em></p>
 </div>
 
@@ -421,7 +480,7 @@ This package also ships `RecorderInterceptor`, the Dio adapter for the
 Flutter Fixtures record & replay module: capture real HTTP traffic while
 exercising the app, then replay it later in recorded order — without
 touching the network. The engine and UI tools live in
-[`flutter_fixtures_recorder`](../flutter_fixtures_recorder); this
+[`flutter_fixtures_recorder`](https://pub.dev/packages/flutter_fixtures_recorder); this
 interceptor only talks to the thin `TrafficRecorder` seam in core.
 
 ```dart

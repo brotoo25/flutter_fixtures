@@ -1,5 +1,5 @@
 name: flutter_fixtures
-description: "A Flutter library for mocking HTTP requests and other data sources with fixture files"
+description: "Mock Dio HTTP requests in Flutter with JSON fixture files or an OpenAPI spec. Choose responses automatically or in a dialog. Add-ons cover sqflite and record/replay."
 version: 0.5.0
 homepage: https://github.com/brotoo25/flutter_fixtures
 repository: https://github.com/brotoo25/flutter_fixtures
@@ -26,6 +26,7 @@ dev_dependencies:
 
 topics:
   - mock
-  - http
   - testing
-  - fixtures
+  - http
+  - dio
+  - openapi
