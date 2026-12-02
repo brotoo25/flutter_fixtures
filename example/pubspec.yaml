@@ -19,7 +19,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.6.0 <4.0.0'
+  sdk: '>=3.12.0 <4.0.0'
 
 resolution: workspace
 
@@ -32,18 +32,19 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  dio: ^5.4.3+1
+  dio: ^5.11.1
   flutter_fixtures:
     path: ../packages/flutter_fixtures
   flutter_fixtures_recorder:
     path: ../packages/flutter_fixtures_recorder
   flutter_fixtures_sqflite:
     path: ../packages/flutter_fixtures_sqflite
-  path_provider: ^2.1.4
+  path_provider: ^2.1.6
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.6
+  cupertino_icons: ^2.0.0
+  material_ui: ^1.0.0
 
 dev_dependencies:
   flutter_test:

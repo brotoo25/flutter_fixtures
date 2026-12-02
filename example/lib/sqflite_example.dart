@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_fixtures/flutter_fixtures.dart';
 import 'package:flutter_fixtures_sqflite/flutter_fixtures_sqflite.dart';
 
@@ -206,8 +206,10 @@ class _SqfliteExamplePageState extends State<SqfliteExamplePage> {
             if (errorText.isNotEmpty) ...[
               const Text(
                 'Error:',
-                style:
-                    TextStyle(fontWeight: FontWeight.bold, color: Colors.red),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.red,
+                ),
               ),
               const SizedBox(height: 8),
               Card(

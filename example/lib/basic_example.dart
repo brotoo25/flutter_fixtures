@@ -1,15 +1,12 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_fixtures/flutter_fixtures.dart';
 
 class BasicExamplePage extends StatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
 
-  const BasicExamplePage({
-    super.key,
-    required this.navigatorKey,
-  });
+  const BasicExamplePage({super.key, required this.navigatorKey});
 
   @override
   State<BasicExamplePage> createState() => _BasicExamplePageState();
