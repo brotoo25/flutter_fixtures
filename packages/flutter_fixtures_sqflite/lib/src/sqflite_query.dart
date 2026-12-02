@@ -99,12 +99,13 @@ class SqfliteQuery {
   /// For table queries: {operation}_{table}.json
   /// For raw queries: {operation}_{normalized sql}.json
   String get fixtureIdentifier {
+    final sql = this.sql;
     if (sql != null) {
       // For raw queries, create a simplified identifier from the SQL
-      var normalized = sql!
+      var normalized = sql
           .toLowerCase()
-          .replaceAll(RegExp(r'\s+'), '_')
-          .replaceAll(RegExp(r'[^a-z0-9_]'), '');
+          .replaceAll(_whitespace, '_')
+          .replaceAll(_notLowerIdentifier, '');
       // Truncate to max 50 chars
       if (normalized.length > 50) {
         normalized = normalized.substring(0, 50);
@@ -112,22 +113,18 @@ class SqfliteQuery {
       return '${operation.name}_$normalized';
     }
 
-    final buffer = StringBuffer()
-      ..write(operation.name)
-      ..write('_')
-      ..write(table);
-
-    if (where != null && where!.isNotEmpty) {
-      final normalizedWhere = where!
-          .replaceAll(RegExp(r'\s+'), '_')
-          .replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
-      buffer
-        ..write('_')
-        ..write(normalizedWhere);
+    final where = this.where;
+    if (where == null || where.isEmpty) {
+      return '${operation.name}_$table';
     }
-
-    return buffer.toString();
+    final normalizedWhere =
+        where.replaceAll(_whitespace, '_').replaceAll(_notIdentifier, '');
+    return '${operation.name}_${table}_$normalizedWhere';
   }
+
+  static final RegExp _whitespace = RegExp(r'\s+');
+  static final RegExp _notLowerIdentifier = RegExp(r'[^a-z0-9_]');
+  static final RegExp _notIdentifier = RegExp(r'[^a-zA-Z0-9_]');
 
   /// The ordered fixture-file candidates for this query, most specific
   /// first: the full identifier, then — for table queries with a where
