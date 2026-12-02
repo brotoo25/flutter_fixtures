@@ -1,6 +1,6 @@
-import 'package:flutter_fixtures_core/flutter_fixtures_core.dart';
-import 'package:flutter_fixtures_dio/flutter_fixtures_dio.dart';
-import 'package:flutter_fixtures_ui/flutter_fixtures_ui.dart';
+// Only the meta-package is imported: every name below must reach the test
+// through its re-exports.
+import 'package:flutter_fixtures/flutter_fixtures.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

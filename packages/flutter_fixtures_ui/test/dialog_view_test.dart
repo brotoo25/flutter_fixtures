@@ -4,20 +4,22 @@ import 'package:flutter_fixtures_core/flutter_fixtures_core.dart';
 import 'package:flutter_fixtures_ui/flutter_fixtures_ui.dart';
 
 FixtureCollection _fixture() => FixtureCollection(
-      description: 'Test Collection',
-      items: [
-        FixtureDocument(
-            identifier: 'Success',
-            description: '200',
-            defaultOption: true,
-            data: {'result': 'success'}),
-        FixtureDocument(
-            identifier: 'Error',
-            description: '400',
-            defaultOption: false,
-            data: {'error': 'Bad request'}),
-      ],
-    );
+  description: 'Test Collection',
+  items: [
+    FixtureDocument(
+      identifier: 'Success',
+      description: '200',
+      defaultOption: true,
+      data: {'result': 'success'},
+    ),
+    FixtureDocument(
+      identifier: 'Error',
+      description: '400',
+      defaultOption: false,
+      data: {'error': 'Bad request'},
+    ),
+  ],
+);
 
 /// Pumps a host app and returns a function that opens the dialog via pick.
 Future<Future<FixtureChoice?> Function()> _pumpHost(
@@ -52,8 +54,9 @@ void main() {
       expect(find.text('Select'), findsOneWidget);
     });
 
-    testWidgets('returns the selected fixture as a FixtureChoice',
-        (tester) async {
+    testWidgets('returns the selected fixture as a FixtureChoice', (
+      tester,
+    ) async {
       final open = await _pumpHost(tester, _fixture());
 
       final pending = open();
@@ -102,8 +105,9 @@ void main() {
       expect(await pending, isNull);
     });
 
-    testWidgets('FixturesDialogView.of binds to a fixed context',
-        (tester) async {
+    testWidgets('FixturesDialogView.of binds to a fixed context', (
+      tester,
+    ) async {
       final fixture = _fixture();
       FixtureChoice? result;
 

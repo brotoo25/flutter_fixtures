@@ -27,7 +27,7 @@ class FixturesDialogView implements DataSelectorView {
   /// Prefer the default constructor with a provider when the view outlives
   /// the widget that created it (e.g. stored in an interceptor).
   FixturesDialogView.of(BuildContext context)
-      : this(contextProvider: (() => context));
+    : this(contextProvider: (() => context));
 
   @override
   Future<FixtureChoice?> pick(FixtureCollection fixture) {
@@ -49,7 +49,7 @@ class _FixtureDialog extends StatefulWidget {
 }
 
 class _FixtureDialogState extends State<_FixtureDialog> {
-  int? _selectedOptionIndex = 0;
+  late int _selectedIndex;
   bool _remember = false;
 
   final ScrollController _scrollController = ScrollController();
@@ -57,8 +57,10 @@ class _FixtureDialogState extends State<_FixtureDialog> {
   @override
   void initState() {
     super.initState();
-    final idx = widget.fixture.items.indexWhere((e) => e.defaultOption == true);
-    _selectedOptionIndex = idx >= 0 ? idx : 0;
+    final defaultIndex = widget.fixture.items.indexWhere(
+      (e) => e.defaultOption == true,
+    );
+    _selectedIndex = defaultIndex >= 0 ? defaultIndex : 0;
   }
 
   @override
@@ -69,6 +71,7 @@ class _FixtureDialogState extends State<_FixtureDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final items = widget.fixture.items;
     return AlertDialog(
       title: Text(widget.fixture.description),
       content: ConstrainedBox(
@@ -81,11 +84,10 @@ class _FixtureDialogState extends State<_FixtureDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Flexible(
-                fit: FlexFit.loose,
                 child: RadioGroup<int>(
-                  groupValue: _selectedOptionIndex,
+                  groupValue: _selectedIndex,
                   onChanged: (value) =>
-                      setState(() => _selectedOptionIndex = value),
+                      setState(() => _selectedIndex = value ?? _selectedIndex),
                   child: Scrollbar(
                     thumbVisibility: true,
                     trackVisibility: true,
@@ -94,35 +96,28 @@ class _FixtureDialogState extends State<_FixtureDialog> {
                     child: ListView.builder(
                       controller: _scrollController,
                       shrinkWrap: true,
-                      itemCount: widget.fixture.items.length,
-                      itemBuilder: (context, index) {
-                        final option = widget.fixture.items[index];
-                        return ListTile(
-                          leading: Radio<int>(value: index),
-                          title: Text(
-                              "${option.identifier} - ${option.description}"),
-                          onTap: () =>
-                              setState(() => _selectedOptionIndex = index),
-                        );
-                      },
+                      itemCount: items.length,
+                      itemBuilder: (context, index) => RadioListTile<int>(
+                        value: index,
+                        title: Text(
+                          '${items[index].identifier} - '
+                          '${items[index].description}',
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 8),
               const Divider(height: 1),
-              Row(
-                children: [
-                  Checkbox(
-                    value: _remember,
-                    onChanged: (val) =>
-                        setState(() => _remember = val ?? false),
-                  ),
-                  GestureDetector(
-                    onTap: () => setState(() => _remember = !_remember),
-                    child: const Text('Remember'),
-                  ),
-                ],
+              CheckboxListTile(
+                value: _remember,
+                onChanged: (value) =>
+                    setState(() => _remember = value ?? false),
+                title: const Text('Remember'),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                dense: true,
               ),
             ],
           ),
@@ -134,15 +129,10 @@ class _FixtureDialogState extends State<_FixtureDialog> {
           child: const Text('Cancel'),
         ),
         TextButton(
-          onPressed: () {
-            if (_selectedOptionIndex != null) {
-              final selected = widget.fixture.items[_selectedOptionIndex!];
-              Navigator.pop(
-                context,
-                FixtureChoice(document: selected, remember: _remember),
-              );
-            }
-          },
+          onPressed: () => Navigator.pop(
+            context,
+            FixtureChoice(document: items[_selectedIndex], remember: _remember),
+          ),
           child: const Text('Select'),
         ),
       ],
