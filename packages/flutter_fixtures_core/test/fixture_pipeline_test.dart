@@ -246,6 +246,33 @@ void main() {
     expect(view.pickCount, 1);
   });
 
+  test('picking one of two same-named documents serves the one picked',
+      () async {
+    final collection = FixtureCollection(
+      description: 'Status',
+      items: [
+        for (final payload in ['first', 'second', 'third'])
+          FixtureDocument(
+            identifier: 'Ready',
+            description: '200 OK',
+            defaultOption: false,
+            data: payload,
+          ),
+      ],
+    );
+    final pipeline = FixturePipeline<String>(
+      source: _InlineSource({'/status': collection}),
+      selector: DataSelectorType.pick,
+      view: _FakeView(
+        (fixture) async => FixtureChoice(document: fixture.items.last),
+      ),
+    );
+
+    final outcome = await pipeline.serve('/status');
+
+    expect((outcome as FixtureServed).payload, 'third');
+  });
+
   group('Selection Memory', () {
     test('a remembered choice answers later requests without the view',
         () async {

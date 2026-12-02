@@ -65,6 +65,10 @@ class FixtureServed extends FixtureOutcome {
   final Object? payload;
 }
 
+/// A user's choice, with the chosen document's position in the collection
+/// the view was shown (`-1` if the view answered with a foreign document).
+typedef _Pick = ({FixtureChoice choice, int index});
+
 /// The Fixture Pipeline: everything between "here is a request" and "here
 /// is the payload to serve", behind one call.
 ///
@@ -126,7 +130,7 @@ class FixturePipeline<TRequest> {
 
   // In-flight interactive picks, so concurrent requests for the same
   // collection share one dialog.
-  final Map<String, Future<FixtureChoice?>> _pendingPicks = {};
+  final Map<String, Future<_Pick?>> _pendingPicks = {};
 
   final math.Random _random = math.Random();
 
@@ -210,22 +214,22 @@ class FixturePipeline<TRequest> {
           if (item.identifier == rememberedId) return item;
         }
         // A cancelled pick (null) propagates instead of silently choosing.
-        final choice = await _pickOnce(key, fixture, view);
-        if (choice == null) return null;
-        final chosenId = choice.document.identifier;
-        if (choice.remember) {
-          _remembered[key] = chosenId;
+        final pick = await _pickOnce(key, fixture, view);
+        if (pick == null) return null;
+        if (pick.choice.remember) {
+          _remembered[key] = pick.choice.document.identifier;
         }
         // The pick may be one shared with a concurrent request, made on
-        // that request's collection: serve this collection's own document.
-        return items.firstWhere(
-          (item) => item.identifier == chosenId,
-          orElse: () => choice.document,
-        );
+        // that request's collection: serve the document at the same
+        // position in this one (equal signatures mean equal layouts).
+        final index = pick.index;
+        return index >= 0 && index < items.length
+            ? items[index]
+            : pick.choice.document;
     }
   }
 
-  Future<FixtureChoice?> _pickOnce(
+  Future<_Pick?> _pickOnce(
     String key,
     FixtureCollection fixture,
     DataSelectorView view,
@@ -234,8 +238,15 @@ class FixturePipeline<TRequest> {
     if (pending != null) {
       return pending;
     }
-    late final Future<FixtureChoice?> request;
-    request = view.pick(fixture).whenComplete(() {
+    late final Future<_Pick?> request;
+    request = view
+        .pick(fixture)
+        .then<_Pick?>(
+          (choice) => choice == null
+              ? null
+              : (choice: choice, index: fixture.items.indexOf(choice.document)),
+        )
+        .whenComplete(() {
       if (identical(_pendingPicks[key], request)) {
         _pendingPicks.remove(key);
       }
