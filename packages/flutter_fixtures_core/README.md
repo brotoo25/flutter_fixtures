@@ -55,7 +55,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flutter_fixtures_core: ^0.3.0
+  flutter_fixtures_core: ^0.4.0
 ```
 
 ## 🛠️ Creating Custom Fixture Providers

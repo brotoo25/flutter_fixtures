@@ -31,6 +31,13 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 /// );
 /// final repo = UserRepository(db);
 /// ```
+///
+/// The adapter covers sqflite's statement-level calls. `transaction` and
+/// `batch` are not part of it: a repository that needs them has to use the
+/// real `Database` for those calls.
+///
+/// Rows returned by the built-in adapters are read-only, as sqflite's are;
+/// copy a row (`Map.of(row)`) before changing it.
 abstract class DatabaseAdapter {
   /// Query a table and return rows as a list of maps.
   ///

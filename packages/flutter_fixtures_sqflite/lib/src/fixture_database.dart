@@ -94,20 +94,22 @@ class FixtureDatabaseAdapter extends StatementDatabaseAdapter {
     };
   }
 
-  static List<Map<String, dynamic>> _rows(Object? payload) {
+  // The rows a read fixture's payload holds; the base adapter normalizes
+  // them into sqflite's row shape.
+  static List<Object?> _rows(Object? payload) {
     if (payload is List) {
-      return payload.cast<Map<String, dynamic>>();
+      return payload;
     }
     if (payload is Map) {
       // Fixture files may wrap rows under a top-level result key.
       final rows = payload['result'];
       if (rows is List) {
-        return rows.cast<Map<String, dynamic>>();
+        return rows;
       }
       // Single row result
-      return [payload.cast<String, dynamic>()];
+      return [payload];
     }
-    return [];
+    return const [];
   }
 
   /// The int stored under [key] in a write fixture's payload, defaulting
@@ -121,6 +123,5 @@ class FixtureDatabaseAdapter extends StatementDatabaseAdapter {
 }
 
 /// Backwards-compatible alias for [FixtureDatabaseAdapter].
-///
-/// @Deprecated('Use FixtureDatabaseAdapter instead')
+@Deprecated('Use FixtureDatabaseAdapter instead')
 typedef FixtureDatabase = FixtureDatabaseAdapter;

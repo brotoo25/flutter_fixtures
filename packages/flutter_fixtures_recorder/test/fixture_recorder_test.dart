@@ -208,7 +208,8 @@ void main() {
       expect((decision as Replayed).interaction.response, 'first');
     });
 
-    test('replayed hits advance progress and notify; restart resets both', () {
+    test('replayed hits advance progress and notify; restart resets both',
+        () async {
       recorder.startReplayOf(RecordingSession(
         id: 'seq',
         name: 'Sequence',
@@ -225,12 +226,16 @@ void main() {
       recorder.decide(() => request('GET', '/b'));
       recorder.decide(() => request('GET', '/a'));
       recorder.decide(() => request('GET', '/missing')); // a miss
-      expect(notifications, 2);
+      // Progress is immediate; the hits' notification arrives in a
+      // microtask, shared by the hits decided in the same turn.
       expect(recorder.replayedCount, 2);
       expect(recorder.replayServeOrder, [2, 1, null]);
+      expect(notifications, 0);
+      await Future<void>.value();
+      expect(notifications, 1);
 
       recorder.restartReplay();
-      expect(notifications, 3);
+      expect(notifications, 2);
       expect(recorder.replayedCount, 0);
       expect(recorder.replayServeOrder, [null, null, null]);
 

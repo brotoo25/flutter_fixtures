@@ -1,6 +1,5 @@
 import 'fixture_collection.dart';
 import 'fixture_source.dart';
-import 'fixture_sources.dart';
 
 /// The HTTP request shape fixture sources resolve against.
 ///
@@ -66,9 +65,7 @@ class HttpFixtureRequest {
 /// and returns a [FixtureCollection], or `null` when the source has none.
 ///
 /// Built-ins: `HttpFileFixtureSource` (fixture files) and
-/// `OpenApiFixtureSource` (fixtures derived from an OpenAPI document);
-/// `HttpFixtureSources` composes several in precedence order.
+/// `OpenApiFixtureSource` (fixtures derived from an OpenAPI document). To
+/// layer several in precedence order, pass them to `FixturePipeline` as
+/// `sources`.
 typedef HttpFixtureSource = FixtureSource<HttpFixtureRequest>;
-
-/// The ordered composite of HTTP sources — see [FixtureSources].
-typedef HttpFixtureSources = FixtureSources<HttpFixtureRequest>;

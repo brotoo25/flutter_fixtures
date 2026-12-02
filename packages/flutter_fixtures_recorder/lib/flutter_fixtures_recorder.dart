@@ -1,5 +1,3 @@
-library flutter_fixtures_recorder;
-
 // The thin record-and-replay contract lives in core; re-exported here so
 // the recorder package remains a self-sufficient import.
 export 'package:flutter_fixtures_core/flutter_fixtures_core.dart'
@@ -7,12 +5,14 @@ export 'package:flutter_fixtures_core/flutter_fixtures_core.dart'
         ForwardToSource,
         RecordedInteraction,
         RecordedRequest,
+        RecordedSources,
         RejectRequest,
         Replayed,
         ReplayDecision,
         ReplayMissBehavior,
         RequestKeyBuilder,
-        TrafficRecorder;
+        TrafficRecorder,
+        TrafficRecorderRun;
 
 export 'src/file_session_store.dart';
 export 'src/fixture_recorder.dart';

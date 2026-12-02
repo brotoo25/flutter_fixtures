@@ -1,5 +1,5 @@
 {
-  "description": "Health check endpoint (exact match - Priority 1)",
+  "description": "Health check endpoint (path only)",
   "values": [
     {
       "identifier": "System Healthy",

@@ -38,11 +38,17 @@ class RecordingSession {
   }
 
   /// Converts this session to its session-file JSON representation.
+  ///
+  /// The summary fields come first and `interactions` last, so a store can
+  /// list sessions by reading only the head of each file
+  /// (`interactionCount` is written for that purpose; [fromJson] ignores
+  /// it and counts the interactions themselves).
   Map<String, dynamic> toJson() {
     return {
       'id': id,
       'name': name,
       'recordedAt': recordedAt.toIso8601String(),
+      'interactionCount': interactions.length,
       'interactions': interactions.map((e) => e.toJson()).toList(),
     };
   }
@@ -65,6 +71,30 @@ class RecordingSession {
 /// loads recorded traffic; the full [RecordingSession] is materialized
 /// only when a session is replayed.
 class RecordingSessionSummary {
+  /// Reads a summary from the summary fields of a session's JSON
+  /// representation, or returns `null` when they are not all there (a
+  /// session written before `interactionCount` existed).
+  static RecordingSessionSummary? tryFromJson(Map<String, dynamic> json) {
+    final id = json['id'];
+    final name = json['name'];
+    final recordedAt = json['recordedAt'];
+    final interactionCount = json['interactionCount'];
+    if (id is! String ||
+        name is! String ||
+        recordedAt is! String ||
+        interactionCount is! int) {
+      return null;
+    }
+    final parsedAt = DateTime.tryParse(recordedAt);
+    if (parsedAt == null) return null;
+    return RecordingSessionSummary(
+      id: id,
+      name: name,
+      recordedAt: parsedAt,
+      interactionCount: interactionCount,
+    );
+  }
+
   /// The session's unique identifier — pass to `startReplay`/`load`.
   final String id;
 

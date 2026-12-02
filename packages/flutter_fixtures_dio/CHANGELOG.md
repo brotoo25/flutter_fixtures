@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.0
+
+* **BREAKING**: when a fixture cannot be served because a source throws,
+  `DioException.error` is the original error object, with its stack trace
+  in `DioException.stackTrace`; it used to be the string
+  `'Error processing fixture: ...'` (that text is now the `message`). A
+  served document without an HTTP status rejects with a `FormatException`
+  as `error` instead of a string.
+
+* The response status comes from the document's `statusCode`, so a fixture
+  can set `"status"` and keep a free-form description (see
+  `flutter_fixtures_core` 0.4.0).
+
+* Update to `flutter_fixtures_core` 0.4.0: layer sources with
+  `FixturePipeline(sources: [...])`, and note the new order fixture files
+  are tried in.
+
 ## 0.3.1
 
 * `ResponseOrigin.of(response)` names where a response came from —

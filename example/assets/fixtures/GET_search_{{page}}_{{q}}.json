@@ -1,5 +1,5 @@
 {
-  "description": "Search results with query and page (mustache pattern - Priority 4)",
+  "description": "Search results with query and page ({{page}} and {{q}} placeholders)",
   "values": [
     {
       "identifier": "Search Results Found",

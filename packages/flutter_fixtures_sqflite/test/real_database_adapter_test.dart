@@ -34,6 +34,15 @@ void main() {
       expect(rows.single['name'], equals('Alice'));
     });
 
+    test('query returns read-only rows, as sqflite does', () async {
+      await db.insert('users', {'name': 'Alice'});
+
+      final rows = await db.query('users');
+
+      expect(rows.single['name'], 'Alice');
+      expect(() => rows.single['name'] = 'Bob', throwsUnsupportedError);
+    });
+
     test('update and delete return affected row counts', () async {
       await db.insert('users', {'name': 'Alice'});
       await db.insert('users', {'name': 'Bob'});

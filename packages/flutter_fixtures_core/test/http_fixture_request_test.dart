@@ -83,7 +83,7 @@ void main() {
   });
 
   group('fromUri feeding HttpFileFixtureSource', () {
-    test('an absolute URL produces the plain candidate file name', () async {
+    test('an absolute URL produces the plain candidate file names', () async {
       final loader = _RecordingLoader();
       final source = HttpFileFixtureSource(assetLoader: loader);
 
@@ -92,9 +92,8 @@ void main() {
 
       // Before fromUri owned normalization, this candidate came out as
       // "GET_https:__api.test_users?a=1.json".
-      expect(loader.requestedPaths.first, 'assets/fixtures/GET_users.json');
-      expect(
-          loader.requestedPaths, contains('assets/fixtures/GET_users_1.json'));
+      expect(loader.requestedPaths.first, 'assets/fixtures/GET_users_1.json');
+      expect(loader.requestedPaths.last, 'assets/fixtures/GET_users.json');
     });
   });
 }

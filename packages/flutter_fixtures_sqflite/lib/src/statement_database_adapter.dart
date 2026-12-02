@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:sqflite/sqflite.dart' as sqflite;
 
 import 'database_adapter.dart';
@@ -17,19 +19,31 @@ import 'sqflite_query.dart';
 /// for writes, anything for `execute` — and are normalized here into the
 /// return types repositories expect, including rows that were restored
 /// from JSON (see [decodeRows]).
+///
+/// Not covered: sqflite's `transaction` and `batch`. A repository that
+/// uses them needs the real `Database` for those calls.
 abstract class StatementDatabaseAdapter implements DatabaseAdapter {
   /// Runs one statement and returns its raw result: a list of rows for
   /// `query` / `rawQuery`, an `int` for the write operations, anything
   /// (ignored) for `execute`.
   Future<Object?> run(SqfliteQuery statement);
 
-  /// Normalizes a rows result — including one that went through a JSON
-  /// round trip as `List<dynamic>` of `Map<dynamic, dynamic>` — into
-  /// sqflite's row shape.
+  /// Normalizes a rows result into sqflite's row shape.
+  ///
+  /// Rows are not copied when they already are string-keyed maps —
+  /// sqflite's own rows, rows decoded from JSON — only wrapped in a
+  /// read-only view; a `Map<dynamic, dynamic>` row is converted first.
+  /// Rows are read-only whichever adapter produced them, as sqflite's are,
+  /// so a caller can never change a fixture or a recording through them:
+  /// copy a row (`Map.of(row)`) before changing it.
   static List<Map<String, dynamic>> decodeRows(Object? result) {
     return [
       for (final row in (result as List? ?? const []))
-        Map<String, dynamic>.from(row as Map),
+        UnmodifiableMapView(
+          row is Map<String, dynamic>
+              ? row
+              : Map<String, dynamic>.from(row as Map),
+        ),
     ];
   }
 

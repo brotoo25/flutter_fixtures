@@ -1,5 +1,5 @@
 {
-  "description": "User profile with any ID (single wildcard - Priority 3)",
+  "description": "User profile with any ID ({{id}} placeholder)",
   "values": [
     {
       "identifier": "Active User Profile",

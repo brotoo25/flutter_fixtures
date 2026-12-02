@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+* Update to `flutter_fixtures_core`, `flutter_fixtures_dio`, and
+  `flutter_fixtures_ui` 0.4.0. See their changelogs for the breaking
+  changes: `FixturePipeline(sources: [...])` replaces `HttpFixtureSources`,
+  fixture files are tried most specific first, a failed fixture rejects
+  with the original error object, and Flutter 3.35 is required.
+
 ## 0.3.1
 
 * The package README now mirrors the repository README: quick start, how a request is answered, sqflite, OpenAPI, record & replay, and the package map.

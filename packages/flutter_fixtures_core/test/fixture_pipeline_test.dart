@@ -20,6 +20,20 @@ class _FakeSource implements FixtureSource<String> {
       payloads[document.identifier];
 }
 
+/// A source whose documents carry their payload inline.
+class _InlineSource implements FixtureSource<String> {
+  _InlineSource(this.collections);
+
+  final Map<String, FixtureCollection> collections;
+
+  @override
+  Future<FixtureCollection?> resolve(String request) async =>
+      collections[request];
+
+  @override
+  Future<Object?> data(FixtureDocument document) async => document.data;
+}
+
 class _FakeView implements DataSelectorView {
   _FakeView(this._onPick);
 
@@ -162,7 +176,9 @@ void main() {
       expect(await _servedId(pipeline), 'ok');
     });
 
-    test('default throws when nothing is marked default', () async {
+    test(
+        'default throws, naming the collection, when nothing is marked default',
+        () async {
       final pipeline = _pipeline(
         collection: FixtureCollection(
           description: 'No default',
@@ -175,8 +191,160 @@ void main() {
         ),
         selector: DataSelectorType.defaultValue,
       );
-      expect(() => pipeline.serve('/users'), throwsA(isA<StateError>()));
+      expect(
+        () => pipeline.serve('/users'),
+        throwsA(isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          allOf(contains('No default'), contains('marked as default')),
+        )),
+      );
     });
+  });
+
+  test('a pick shared by concurrent requests serves each its own document',
+      () async {
+    // Two requests whose collections look identical to the picker but
+    // carry different payloads.
+    FixtureCollection collectionWith(String payload) => FixtureCollection(
+          description: 'Users API',
+          items: [
+            FixtureDocument(
+                identifier: 'ok',
+                description: '200 OK',
+                defaultOption: true,
+                data: payload),
+            FixtureDocument(
+                identifier: 'not_found',
+                description: '404 Not Found',
+                defaultOption: false,
+                data: 'missing $payload'),
+          ],
+        );
+    final answer = Completer<FixtureChoice?>();
+    final view = _FakeView((fixture) async {
+      final document = fixture.items.first;
+      await answer.future;
+      return FixtureChoice(document: document);
+    });
+    final pipeline = FixturePipeline<String>(
+      source: _InlineSource({
+        '/a': collectionWith('payload a'),
+        '/b': collectionWith('payload b'),
+      }),
+      selector: DataSelectorType.pick,
+      view: view,
+    );
+
+    final first = pipeline.serve('/a');
+    final second = pipeline.serve('/b');
+    await Future<void>.delayed(Duration.zero);
+    answer.complete(null);
+
+    expect(((await first) as FixtureServed).payload, 'payload a');
+    expect(((await second) as FixtureServed).payload, 'payload b');
+    expect(view.pickCount, 1);
+  });
+
+  test('a shared pick survives a view that reorders the list it was shown',
+      () async {
+    FixtureCollection collectionWith(String tag) => FixtureCollection(
+          description: 'Users API',
+          items: [
+            for (final id in ['a', 'b'])
+              FixtureDocument(
+                identifier: id,
+                description: '200 OK',
+                defaultOption: false,
+                data: '$id of $tag',
+              ),
+          ],
+        );
+    final answer = Completer<void>();
+    final view = _FakeView((fixture) async {
+      await answer.future;
+      final chosen = fixture.items[1]; // "b"
+      fixture.items.setAll(0, fixture.items.reversed.toList());
+      return FixtureChoice(document: chosen);
+    });
+    final pipeline = FixturePipeline<String>(
+      source: _InlineSource({
+        '/first': collectionWith('first'),
+        '/second': collectionWith('second'),
+      }),
+      selector: DataSelectorType.pick,
+      view: view,
+    );
+
+    final first = pipeline.serve('/first');
+    final second = pipeline.serve('/second');
+    await Future<void>.delayed(Duration.zero);
+    answer.complete();
+
+    expect(((await first) as FixtureServed).payload, 'b of first');
+    expect(((await second) as FixtureServed).payload, 'b of second');
+  });
+
+  test('a shared pick is by position, even over the same documents', () async {
+    final documents = [
+      for (final payload in ['first', 'second'])
+        FixtureDocument(
+          identifier: 'Ready',
+          description: '200 OK',
+          defaultOption: false,
+          data: payload,
+        ),
+    ];
+    final answer = Completer<void>();
+    final pipeline = FixturePipeline<String>(
+      source: _InlineSource({
+        '/forward': FixtureCollection(description: 'Status', items: documents),
+        '/reversed': FixtureCollection(
+          description: 'Status',
+          items: documents.reversed.toList(),
+        ),
+      }),
+      selector: DataSelectorType.pick,
+      view: _FakeView((fixture) async {
+        await answer.future;
+        return FixtureChoice(document: fixture.items[1]);
+      }),
+    );
+
+    final forward = pipeline.serve('/forward');
+    final reversed = pipeline.serve('/reversed');
+    await Future<void>.delayed(Duration.zero);
+    answer.complete();
+
+    expect(((await forward) as FixtureServed).payload, 'second');
+    expect(((await reversed) as FixtureServed).payload, 'first');
+  });
+
+  test('picking one of two same-named documents serves the one picked',
+      () async {
+    final collection = FixtureCollection(
+      description: 'Status',
+      items: [
+        for (final payload in ['first', 'second', 'third'])
+          FixtureDocument(
+            identifier: 'Ready',
+            description: '200 OK',
+            defaultOption: false,
+            data: payload,
+          ),
+      ],
+    );
+    final pipeline = FixturePipeline<String>(
+      source: _InlineSource({'/status': collection}),
+      selector: DataSelectorType.pick,
+      view: _FakeView(
+        (fixture) async => FixtureChoice(document: fixture.items.last),
+      ),
+    );
+
+    final outcome = await pipeline.serve('/status');
+
+    expect((outcome as FixtureServed).payload, 'third');
   });
 
   group('Selection Memory', () {

@@ -15,7 +15,7 @@ Add the dependency to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flutter_fixtures_dio: ^0.3.0
+  flutter_fixtures_dio: ^0.4.0
   dio: ^5.4.3+1
 ```
 
@@ -56,7 +56,7 @@ A Dio interceptor that automatically intercepts HTTP requests and returns mock r
 
 ```yaml
 dependencies:
-  flutter_fixtures_dio: ^0.3.0
+  flutter_fixtures_dio: ^0.4.0
   dio: ^5.4.3+1
 ```
 
@@ -159,17 +159,19 @@ Examples:
 
 ### Query Parameter Matching
 
-For requests with query parameters, candidates are tried in this priority
-order (query values are ordered by **sorted key name**, not URL order):
+For requests with query parameters, candidates are tried most specific
+first (query values are ordered by **sorted key name**, not URL order):
 
-1. **Exact, ignoring query params**: `GET_search.json`
-2. **Values appended**: `GET_search_2_test.json` for `GET /search?q=test&page=2`
-3. **Literal `*` per value**: `GET_search_*_*.json`
-4. **`{{key}}` per sorted key**: `GET_search_{{page}}_{{q}}.json`
+1. **Values appended**: `GET_search_2_test.json` for `GET /search?q=test&page=2`
+2. **Literal `*` per value**: `GET_search_*_*.json`
+3. **`{{key}}` per sorted key**: `GET_search_{{page}}_{{q}}.json`
+4. **The path alone, ignoring query params**: `GET_search.json`
 
 The `*` and `{{key}}` forms are literal file names, not globs — they match
 any request with the same number of non-empty query values. The first
-candidate that exists wins.
+candidate that exists wins. Prefer `{{key}}`: `*` is not a legal file-name
+character on Windows, so a project with `*` fixtures cannot be checked out
+there.
 
 ### Fixture File Structure
 
@@ -214,7 +216,8 @@ Each fixture file contains multiple response options:
 - **`description`**: Human-readable description of the fixture collection
 - **`values`**: Array of possible responses
   - **`identifier`**: Unique identifier for this response option
-  - **`description`**: Response description (first 3 characters used as HTTP status code)
+  - **`description`**: Response description. A leading 3-digit code (`"200 Success"`) is used as the HTTP status code unless `status` is set
+  - **`status`**: (Optional) The HTTP status code, for descriptions that do not start with one
   - **`default`**: Boolean indicating if this is the default response
   - **`data`**: The actual response data that will be returned
   - **`dataPath`**: (Optional) Path to external JSON file containing response data
@@ -249,10 +252,10 @@ file per endpoint. Drop the spec's JSON in your assets and add an
 dio.interceptors.add(
   FixturesInterceptor(
     pipeline: FixturePipeline(
-      source: HttpFixtureSources([
-      HttpFileFixtureSource(),
-      OpenApiFixtureSource(specPath: 'assets/fixtures/openapi.json'),
-    ]),
+      sources: [
+        HttpFileFixtureSource(),
+        OpenApiFixtureSource(specPath: 'assets/fixtures/openapi.json'),
+      ],
       selector: DataSelectorType.pick,
     ),
   ),
@@ -380,7 +383,7 @@ The main interceptor class that handles request interception.
 - `sources` (optional): Ordered `HttpFixtureSource` list consulted per request; the first that resolves wins and provides the response payload (default: a single `HttpFileFixtureSource`)
 - `mockFolder` (optional): Asset directory for the default file source (default: `'assets/fixtures'`); ignored when `sources` is given
 - `assetLoader` (optional): Seam for reading fixture assets used by the default file source (default: root asset bundle); ignored when `sources` is given
-- `pipeline` (required): The `FixturePipeline<HttpFixtureRequest>` every request is served through. Its constructor is the whole configuration surface: `source` (an `HttpFixtureSource`, e.g. `HttpFileFixtureSource()` or `HttpFixtureSources([...])`), `selector` (`DataSelectorType`), `view` (optional `DataSelectorView` for user-driven selection), and `delay` (optional `Duration`, default `DataSelectorDelay.instant`). Build the pipeline once next to the Dio instance: remembered choices live in it. A miss rejects with a `DioException` whose `error` is the `FixtureMiss` (`FixtureNotFound`, `FixtureEmpty`, `FixtureCancelled`).
+- `pipeline` (required): The `FixturePipeline<HttpFixtureRequest>` every request is served through. Its constructor is the whole configuration surface: `source` (an `HttpFixtureSource`, e.g. `HttpFileFixtureSource()`) or `sources` (several, in precedence order), `selector` (`DataSelectorType`), `view` (optional `DataSelectorView` for user-driven selection), and `delay` (optional `Duration`, default `DataSelectorDelay.instant`). Build the pipeline once next to the Dio instance: remembered choices live in it. A miss rejects with a `DioException` whose `error` is the `FixtureMiss` (`FixtureNotFound`, `FixtureEmpty`, `FixtureCancelled`); any other failure rejects with the original error object as `error`.
 
 ## Related Packages
 

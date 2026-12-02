@@ -15,9 +15,10 @@ the Dart field is `items`.
 One possible response inside a collection: an identifier, a human-readable
 description, an optional default marker, and a payload. The payload is
 either inline (`data`) or an external file reference (`dataPath`) — never
-both; the constructor enforces this. For HTTP fixtures the description
-conventionally starts with a 3-digit status code, exposed as the typed
-`statusCode` field.
+both; the constructor enforces this. For HTTP fixtures the typed
+`statusCode` field carries the response status: set explicitly (`status`
+in the wire format), or read from a 3-digit code at the start of the
+description.
 
 ## Fixture Outcome
 
@@ -60,11 +61,9 @@ request type is the only thing that varies (`HttpFixtureRequest`,
 `SqfliteQuery`, anything custom). Sources build model objects — the wire
 format belongs to the Fixture Collection and Fixture Document alone.
 
-Precedence is owned by the composite `FixtureSources` (itself a Fixture
-Source): sources are consulted in order, the first that resolves wins,
-and that source alone provides the selected document's payload. Documents
-are routed back to their resolving source by identity, so sources hand out
-their own document instances.
+Precedence is owned by the **Fixture Pipeline**, which holds its sources
+in order: they are consulted one by one, the first that resolves wins, and
+that source alone provides the selected document's payload.
 
 ## Fixture File Source
 
@@ -91,9 +90,8 @@ normalized request as one escaped, sorted string — the HTTP identity used
 by record & replay, identical whichever HTTP client built the request.
 
 Built-ins: `HttpFileFixtureSource` (the Fixture File Source with the HTTP
-naming convention, `HttpFileFixtureSource.candidateNames`) and
-`OpenApiFixtureSource`; `HttpFixtureSources` is the composite, typed for
-HTTP.
+naming convention, `HttpFileFixtureSource.candidateNames` — candidates run
+most specific first, the query-less file last) and `OpenApiFixtureSource`.
 
 ## OpenAPI Source
 
@@ -122,13 +120,13 @@ in-memory fakes in tests.
 The module behind `FixturePipeline<TRequest>.serve` (core): everything
 between "here is a request" and "here is the payload", owned entirely in
 one place — find the collection through the pipeline's **Fixture
-Source**, select a document (strategy dispatch via `DataSelectorType`:
+Sources** in precedence order, select a document (strategy dispatch via `DataSelectorType`:
 pick / defaultValue / random, auto-selecting single-option collections,
 Selection Memory read and write, single-flight deduplication of concurrent
 interactive picks, response delays), load the payload, and report a
 **Fixture Outcome**. A transport adapter holds one pipeline and only
 renders outcomes in its native types; the pipeline's constructor is the
-whole configuration surface (source, selector, view, delay).
+whole configuration surface (source or sources, selector, view, delay).
 
 ## Selector View
 
@@ -235,7 +233,8 @@ refuses anything else loudly at save time.
 The recorder's persistence seam (`RecordingSessionStore`): save, load,
 delete sessions, and list lightweight summaries
 (`RecordingSessionSummary` — id, name, recorded-at, interaction count),
-so browsing never loads recorded payloads. Built-ins:
+so browsing never loads recorded payloads (the file store reads only the
+head of each session file, where the summary fields are written). Built-ins:
 `FileRecordingSessionStore` (JSON files on disk, lazily resolved
 directory, not on web) and `MemoryRecordingSessionStore` (runtime-only);
 `sessionStoreForDirectory` picks files where possible and memory on web.
@@ -252,8 +251,9 @@ stale responses. A miss returns `null` — the miss policy
 but interpreted by the Fixture Recorder's `decide`, which turns it into a
 Replay Decision. Progress is the engine's knowledge, not a UI's:
 `servedCount` and per-interaction `serveOrder` (surfaced on the Fixture
-Recorder as `replayedCount` / `replayServeOrder`, which notifies on every
-hit) — nothing outside the engine re-derives keys or cursors.
+Recorder as `replayedCount` / `replayServeOrder`, which notifies after
+hits, in a microtask, so an adapter may be called while widgets are
+building) — nothing outside the engine re-derives keys or cursors.
 
 ## Response Origin
 
@@ -276,9 +276,10 @@ the same public API and can reuse the prompt and the sheet as-is.
 
 ## Database Adapter
 
-The sqflite-shaped consumer seam (`DatabaseAdapter`), mirroring sqflite's
-`Database` API so repositories swap between `RealDatabaseAdapter`
-(production) and `FixtureDatabaseAdapter` (fixtures) with no code changes.
+The sqflite-shaped consumer seam (`DatabaseAdapter`), mirroring the
+statement-level calls of sqflite's `Database` API (not `transaction` or
+`batch`) so repositories swap between `RealDatabaseAdapter` (production)
+and `FixtureDatabaseAdapter` (fixtures) with no code changes.
 
 ## Statement Database Adapter
 
@@ -290,4 +291,6 @@ statement to sqflite, `FixtureDatabaseAdapter` serves it through the
 Fixture Pipeline, `RecorderDatabaseAdapter` wraps an inner statement
 adapter with decide/record — each is one `run`, and so is a custom
 adapter. Results are normalized back to sqflite's return shapes in the
-base (`decodeRows` also restores rows that crossed a JSON round trip).
+base: `decodeRows` wraps each row in a read-only view (converting first
+only the rows that crossed a JSON round trip untyped), so rows are never
+copied and never writable, as sqflite's are.
