@@ -5,8 +5,11 @@ RecordedRequest request(String operation, String target) {
   return RecordedRequest(source: 'http', operation: operation, target: target);
 }
 
-RecordedInteraction interaction(String operation, String target,
-    {Object? body}) {
+RecordedInteraction interaction(
+  String operation,
+  String target, {
+  Object? body,
+}) {
   return RecordedInteraction(
     request: request(operation, target),
     response: body,
@@ -192,15 +195,17 @@ void main() {
     });
 
     test('restartReplay rewinds the session to the beginning', () async {
-      recorder.startReplayOf(RecordingSession(
-        id: 'seq',
-        name: 'Sequence',
-        recordedAt: DateTime(2026, 8, 28),
-        interactions: [
-          interaction('GET', '/status', body: 'first'),
-          interaction('GET', '/status', body: 'second'),
-        ],
-      ));
+      recorder.startReplayOf(
+        RecordingSession(
+          id: 'seq',
+          name: 'Sequence',
+          recordedAt: DateTime(2026, 8, 28),
+          interactions: [
+            interaction('GET', '/status', body: 'first'),
+            interaction('GET', '/status', body: 'second'),
+          ],
+        ),
+      );
 
       recorder.decide(() => request('GET', '/status'));
       recorder.restartReplay();
@@ -208,41 +213,45 @@ void main() {
       expect((decision as Replayed).interaction.response, 'first');
     });
 
-    test('replayed hits advance progress and notify; restart resets both',
-        () async {
-      recorder.startReplayOf(RecordingSession(
-        id: 'seq',
-        name: 'Sequence',
-        recordedAt: DateTime(2026, 8, 28),
-        interactions: [
-          interaction('GET', '/a', body: 'a1'),
-          interaction('GET', '/b', body: 'b1'),
-          interaction('GET', '/a', body: 'a2'),
-        ],
-      ));
-      var notifications = 0;
-      recorder.addListener(() => notifications++);
+    test(
+      'replayed hits advance progress and notify; restart resets both',
+      () async {
+        recorder.startReplayOf(
+          RecordingSession(
+            id: 'seq',
+            name: 'Sequence',
+            recordedAt: DateTime(2026, 8, 28),
+            interactions: [
+              interaction('GET', '/a', body: 'a1'),
+              interaction('GET', '/b', body: 'b1'),
+              interaction('GET', '/a', body: 'a2'),
+            ],
+          ),
+        );
+        var notifications = 0;
+        recorder.addListener(() => notifications++);
 
-      recorder.decide(() => request('GET', '/b'));
-      recorder.decide(() => request('GET', '/a'));
-      recorder.decide(() => request('GET', '/missing')); // a miss
-      // Progress is immediate; the hits' notification arrives in a
-      // microtask, shared by the hits decided in the same turn.
-      expect(recorder.replayedCount, 2);
-      expect(recorder.replayServeOrder, [2, 1, null]);
-      expect(notifications, 0);
-      await Future<void>.value();
-      expect(notifications, 1);
+        recorder.decide(() => request('GET', '/b'));
+        recorder.decide(() => request('GET', '/a'));
+        recorder.decide(() => request('GET', '/missing')); // a miss
+        // Progress is immediate; the hits' notification arrives in a
+        // microtask, shared by the hits decided in the same turn.
+        expect(recorder.replayedCount, 2);
+        expect(recorder.replayServeOrder, [2, 1, null]);
+        expect(notifications, 0);
+        await Future<void>.value();
+        expect(notifications, 1);
 
-      recorder.restartReplay();
-      expect(notifications, 2);
-      expect(recorder.replayedCount, 0);
-      expect(recorder.replayServeOrder, [null, null, null]);
+        recorder.restartReplay();
+        expect(notifications, 2);
+        expect(recorder.replayedCount, 0);
+        expect(recorder.replayServeOrder, [null, null, null]);
 
-      recorder.stopReplay();
-      expect(recorder.replayedCount, 0);
-      expect(recorder.replayServeOrder, isEmpty);
-    });
+        recorder.stopReplay();
+        expect(recorder.replayedCount, 0);
+        expect(recorder.replayServeOrder, isEmpty);
+      },
+    );
 
     test('a custom key builder threads through to replay matching', () {
       recorder = FixtureRecorder(
@@ -250,12 +259,14 @@ void main() {
         keyOf: (request) =>
             '${request.source} ${request.operation} ${request.target.split('?').first}',
       );
-      recorder.startReplayOf(RecordingSession(
-        id: 'k',
-        name: 'Keyed',
-        recordedAt: DateTime(2026, 8, 28),
-        interactions: [interaction('GET', '/users?ts=1', body: 'ok')],
-      ));
+      recorder.startReplayOf(
+        RecordingSession(
+          id: 'k',
+          name: 'Keyed',
+          recordedAt: DateTime(2026, 8, 28),
+          interactions: [interaction('GET', '/users?ts=1', body: 'ok')],
+        ),
+      );
 
       final decision = recorder.decide(() => request('GET', '/users?ts=999'));
       expect((decision as Replayed).interaction.response, 'ok');
@@ -272,11 +283,15 @@ void main() {
     });
 
     test('forwards while idle, whatever the miss policy says', () {
-      expect(recorder.decide(() => request('GET', '/users')),
-          isA<ForwardToSource>());
       expect(
-        recorder.decide(() => request('GET', '/users'),
-            onMiss: ReplayMissBehavior.reject),
+        recorder.decide(() => request('GET', '/users')),
+        isA<ForwardToSource>(),
+      );
+      expect(
+        recorder.decide(
+          () => request('GET', '/users'),
+          onMiss: ReplayMissBehavior.reject,
+        ),
         isA<ForwardToSource>(),
       );
     });
@@ -288,8 +303,10 @@ void main() {
 
     test('forwards a miss by default', () async {
       await recorder.startReplay(saved.id);
-      expect(recorder.decide(() => request('GET', '/unknown')),
-          isA<ForwardToSource>());
+      expect(
+        recorder.decide(() => request('GET', '/unknown')),
+        isA<ForwardToSource>(),
+      );
     });
 
     test('rejects a miss with the session named in the message', () async {
@@ -307,8 +324,9 @@ void main() {
 
   group('laziness', () {
     test('idle decide and record never invoke their builders', () {
-      final decision =
-          recorder.decide(() => throw StateError('request built while idle'));
+      final decision = recorder.decide(
+        () => throw StateError('request built while idle'),
+      );
       expect(decision, isA<ForwardToSource>());
 
       recorder.record(() => throw StateError('capture built while idle'));
@@ -323,22 +341,26 @@ void main() {
     });
 
     test('cannot start recording while replaying', () {
-      recorder.startReplayOf(RecordingSession(
-        id: 'r',
-        name: 'Replay',
-        recordedAt: DateTime.now(),
-        interactions: const [],
-      ));
+      recorder.startReplayOf(
+        RecordingSession(
+          id: 'r',
+          name: 'Replay',
+          recordedAt: DateTime.now(),
+          interactions: const [],
+        ),
+      );
       expect(() => recorder.startRecording(), throwsStateError);
     });
 
     test('stopRecording while replaying is a no-op returning null', () async {
-      recorder.startReplayOf(RecordingSession(
-        id: 'r',
-        name: 'Replay',
-        recordedAt: DateTime.now(),
-        interactions: const [],
-      ));
+      recorder.startReplayOf(
+        RecordingSession(
+          id: 'r',
+          name: 'Replay',
+          recordedAt: DateTime.now(),
+          interactions: const [],
+        ),
+      );
       expect(await recorder.stopRecording(), isNull);
       expect(recorder.isReplaying, isTrue);
     });
@@ -346,12 +368,14 @@ void main() {
     test('cannot start replay while recording', () {
       recorder.startRecording();
       expect(
-        () => recorder.startReplayOf(RecordingSession(
-          id: 'x',
-          name: 'x',
-          recordedAt: DateTime.now(),
-          interactions: const [],
-        )),
+        () => recorder.startReplayOf(
+          RecordingSession(
+            id: 'x',
+            name: 'x',
+            recordedAt: DateTime.now(),
+            interactions: const [],
+          ),
+        ),
         throwsStateError,
       );
     });

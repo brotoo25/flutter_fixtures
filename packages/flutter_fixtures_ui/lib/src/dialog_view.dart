@@ -1,14 +1,17 @@
-// The replacement, package:material_ui, needs Flutter 3.47; this package
-// still supports older SDKs.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_fixtures_core/flutter_fixtures_core.dart';
+
+import 'host_scope.dart';
 
 /// A dialog-based implementation of DataSelectorView
 ///
 /// This adapter shows a Material dialog for users to select a fixture from
 /// a collection. It is a plain class: the dialog widget itself is a private
 /// implementation detail.
+///
+/// The dialog works in apps built on `package:material_ui` and in apps still
+/// on `package:flutter/material.dart`. In the latter it cannot see the app's
+/// theme, so it uses the default Material theme.
 ///
 /// The [contextProvider] is called each time a dialog is shown, so the
 /// adapter never holds on to a possibly-stale BuildContext:
@@ -34,7 +37,7 @@ class FixturesDialogView implements DataSelectorView {
 
   @override
   Future<FixtureChoice?> pick(FixtureCollection fixture) {
-    return showDialog<FixtureChoice>(
+    return showHostDialog<FixtureChoice>(
       context: contextProvider(),
       builder: (BuildContext context) => _FixtureDialog(fixture: fixture),
     );

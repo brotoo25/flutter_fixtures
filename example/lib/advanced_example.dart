@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_fixtures/flutter_fixtures.dart';
 
 class AdvancedExamplePage extends StatefulWidget {
@@ -111,29 +111,33 @@ class _AdvancedExamplePageState extends State<AdvancedExamplePage> {
           break;
         case 'user':
           final queryParams = {'id': '456'};
-          final queryString =
-              queryParams.entries.map((e) => '${e.key}=${e.value}').join('&');
+          final queryString = queryParams.entries
+              .map((e) => '${e.key}=${e.value}')
+              .join('&');
           fullUrl = '$baseUrl/users?$queryString';
           response = await dio.get('/users', queryParameters: queryParams);
           break;
         case 'report':
           final queryParams = {'type': 'sales', 'format': 'pdf'};
-          final queryString =
-              queryParams.entries.map((e) => '${e.key}=${e.value}').join('&');
+          final queryString = queryParams.entries
+              .map((e) => '${e.key}=${e.value}')
+              .join('&');
           fullUrl = '$baseUrl/reports?$queryString';
           response = await dio.get('/reports', queryParameters: queryParams);
           break;
         case 'search':
           final queryParams = {'q': 'flutter', 'page': '1'};
-          final queryString =
-              queryParams.entries.map((e) => '${e.key}=${e.value}').join('&');
+          final queryString = queryParams.entries
+              .map((e) => '${e.key}=${e.value}')
+              .join('&');
           fullUrl = '$baseUrl/search?$queryString';
           response = await dio.get('/search', queryParameters: queryParams);
           break;
         case 'file':
           final queryParams = {'category': 'images', 'filename': 'logo.png'};
-          final queryString =
-              queryParams.entries.map((e) => '${e.key}=${e.value}').join('&');
+          final queryString = queryParams.entries
+              .map((e) => '${e.key}=${e.value}')
+              .join('&');
           fullUrl = '$baseUrl/files?$queryString';
           response = await dio.get('/files', queryParameters: queryParams);
           break;
@@ -217,23 +221,38 @@ class _AdvancedExamplePageState extends State<AdvancedExamplePage> {
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   SizedBox(height: 4),
-                  Text('• Health Check: path only (GET_health.json)',
-                      style: TextStyle(fontSize: 12)),
-                  Text('• User Profile: one {{id}} placeholder',
-                      style: TextStyle(fontSize: 12)),
-                  Text('• Report: {{format}} and {{type}} placeholders',
-                      style: TextStyle(fontSize: 12)),
-                  Text('• Search Results: {{page}} and {{q}} placeholders',
-                      style: TextStyle(fontSize: 12)),
                   Text(
-                      '• File Download: {{category}} and {{filename}} placeholders',
-                      style: TextStyle(fontSize: 12)),
-                  Text('• Product Details: OpenAPI spec examples (Fallback)',
-                      style: TextStyle(fontSize: 12)),
-                  Text('• Create Product: OpenAPI schema-generated sample',
-                      style: TextStyle(fontSize: 12)),
-                  Text('• Invalid API: No match (Error handling)',
-                      style: TextStyle(fontSize: 12)),
+                    '• Health Check: path only (GET_health.json)',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  Text(
+                    '• User Profile: one {{id}} placeholder',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  Text(
+                    '• Report: {{format}} and {{type}} placeholders',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  Text(
+                    '• Search Results: {{page}} and {{q}} placeholders',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  Text(
+                    '• File Download: {{category}} and {{filename}} placeholders',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  Text(
+                    '• Product Details: OpenAPI spec examples (Fallback)',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  Text(
+                    '• Create Product: OpenAPI schema-generated sample',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  Text(
+                    '• Invalid API: No match (Error handling)',
+                    style: TextStyle(fontSize: 12),
+                  ),
                 ],
               ),
             ),
@@ -250,26 +269,37 @@ class _AdvancedExamplePageState extends State<AdvancedExamplePage> {
               isExpanded: true,
               items: const [
                 DropdownMenuItem(
-                    value: 'health', child: Text('Health Check (Path Only)')),
+                  value: 'health',
+                  child: Text('Health Check (Path Only)'),
+                ),
                 DropdownMenuItem(
-                    value: 'user',
-                    child: Text('User Profile (One Placeholder)')),
+                  value: 'user',
+                  child: Text('User Profile (One Placeholder)'),
+                ),
                 DropdownMenuItem(
-                    value: 'report', child: Text('Report (Two Placeholders)')),
+                  value: 'report',
+                  child: Text('Report (Two Placeholders)'),
+                ),
                 DropdownMenuItem(
-                    value: 'search',
-                    child: Text('Search Results (Two Placeholders)')),
+                  value: 'search',
+                  child: Text('Search Results (Two Placeholders)'),
+                ),
                 DropdownMenuItem(
-                    value: 'file',
-                    child: Text('File Download (Two Placeholders)')),
+                  value: 'file',
+                  child: Text('File Download (Two Placeholders)'),
+                ),
                 DropdownMenuItem(
-                    value: 'openapi',
-                    child: Text('Product Details (OpenAPI Examples)')),
+                  value: 'openapi',
+                  child: Text('Product Details (OpenAPI Examples)'),
+                ),
                 DropdownMenuItem(
-                    value: 'openapi_schema',
-                    child: Text('Create Product (OpenAPI Schema)')),
+                  value: 'openapi_schema',
+                  child: Text('Create Product (OpenAPI Schema)'),
+                ),
                 DropdownMenuItem(
-                    value: 'invalid', child: Text('Invalid API (No Match)')),
+                  value: 'invalid',
+                  child: Text('Invalid API (No Match)'),
+                ),
               ],
               onChanged: (v) =>
                   setState(() => _selectedScenario = v ?? 'health'),
@@ -287,8 +317,10 @@ class _AdvancedExamplePageState extends State<AdvancedExamplePage> {
             if (errorText.isNotEmpty) ...[
               const Text(
                 'Error:',
-                style:
-                    TextStyle(fontWeight: FontWeight.bold, color: Colors.red),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.red,
+                ),
               ),
               const SizedBox(height: 8),
               Card(

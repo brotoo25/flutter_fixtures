@@ -43,11 +43,11 @@ class FileRecordingSessionStore implements RecordingSessionStore {
   Future<String>? _resolved;
 
   FileRecordingSessionStore(String directoryPath)
-      : _directoryPath = ((() async => directoryPath));
+    : _directoryPath = ((() async => directoryPath));
 
   /// Resolves the directory lazily, on first use.
   FileRecordingSessionStore.deferred(Future<String> Function() directoryPath)
-      : _directoryPath = directoryPath;
+    : _directoryPath = directoryPath;
 
   Future<String> get _dir => _resolved ??= _directoryPath();
 
@@ -75,7 +75,8 @@ class FileRecordingSessionStore implements RecordingSessionStore {
     final file = await _fileFor(id);
     if (!await file.exists()) return null;
     return RecordingSession.fromJson(
-        _decode(await file.readAsString(), file.path));
+      _decode(await file.readAsString(), file.path),
+    );
   }
 
   @override

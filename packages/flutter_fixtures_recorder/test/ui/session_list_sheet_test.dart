@@ -1,5 +1,4 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_fixtures_recorder/flutter_fixtures_recorder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -79,17 +78,20 @@ void main() {
     expect(await store.list(), isEmpty);
   });
 
-  testWidgets('deleting the session being replayed stops the replay',
-      (tester) async {
+  testWidgets('deleting the session being replayed stops the replay', (
+    tester,
+  ) async {
     await store.save(session('s1', 'Active'));
     await store.save(session('s2', 'Other'));
     await recorder.startReplay('s1');
     await openSheet(tester);
 
-    await tester.tap(find.descendant(
-      of: find.widgetWithText(ListTile, 'Active'),
-      matching: find.byTooltip('Delete session'),
-    ));
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Active'),
+        matching: find.byTooltip('Delete session'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(recorder.mode, RecorderMode.idle);
@@ -97,8 +99,9 @@ void main() {
     expect((await store.list()).map((s) => s.id), ['s2']);
   });
 
-  testWidgets('tapping a session while replaying switches sessions',
-      (tester) async {
+  testWidgets('tapping a session while replaying switches sessions', (
+    tester,
+  ) async {
     await store.save(session('s1', 'First'));
     recorder.startReplayOf(session('s2', 'Second'));
     await openSheet(tester);

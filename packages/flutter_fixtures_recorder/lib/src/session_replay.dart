@@ -41,7 +41,7 @@ class SessionReplay {
   int _servedCount = 0;
 
   SessionReplay(this.session, {RequestKeyBuilder? keyOf})
-      : _keyOf = keyOf ?? RecordedRequest.defaultKey {
+    : _keyOf = keyOf ?? RecordedRequest.defaultKey {
     final interactions = session.interactions;
     for (var i = 0; i < interactions.length; i++) {
       _indicesByKey

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_fixtures/flutter_fixtures.dart';
 import 'package:flutter_fixtures_recorder/flutter_fixtures_recorder.dart';
 import 'package:path_provider/path_provider.dart';
@@ -59,8 +59,10 @@ class _RecorderExamplePageState extends State<RecorderExamplePage> {
   // sessionStoreForDirectory resolves the directory lazily and falls back
   // to an in-memory store on web, so everything constructs synchronously.
   late final FixtureRecorder recorder = FixtureRecorder(
-    store: sessionStoreForDirectory(() async =>
-        '${(await getApplicationDocumentsDirectory()).path}/fixture_recordings'),
+    store: sessionStoreForDirectory(
+      () async =>
+          '${(await getApplicationDocumentsDirectory()).path}/fixture_recordings',
+    ),
   );
 
   // The recorder interceptor comes first, so replayed sessions win and
@@ -72,15 +74,17 @@ class _RecorderExamplePageState extends State<RecorderExamplePage> {
   // unless that pick was marked "Remember", which answers silently.
   late final Dio dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'))
     ..interceptors.add(RecorderInterceptor(recorder: recorder))
-    ..interceptors.add(FixturesInterceptor(
-      pipeline: FixturePipeline(
-        source: HttpFileFixtureSource(),
-        selector: DataSelectorType.pick,
-        view: FixturesDialogView(
-          contextProvider: () => widget.navigatorKey.currentContext!,
+    ..interceptors.add(
+      FixturesInterceptor(
+        pipeline: FixturePipeline(
+          source: HttpFileFixtureSource(),
+          selector: DataSelectorType.pick,
+          view: FixturesDialogView(
+            contextProvider: () => widget.navigatorKey.currentContext!,
+          ),
         ),
       ),
-    ));
+    );
 
   final List<_LogEntry> _log = [];
   bool _hasSessions = false;
@@ -142,8 +146,9 @@ class _RecorderExamplePageState extends State<RecorderExamplePage> {
           path: pathAndQuery,
           status: cancelled ? 'cancelled' : 'error',
           milliseconds: stopwatch.elapsedMilliseconds,
-          provenance:
-              recorder.isRecording ? _Provenance.recorded : _Provenance.fixture,
+          provenance: recorder.isRecording
+              ? _Provenance.recorded
+              : _Provenance.fixture,
           body: cancelled
               ? 'Pick dialog cancelled — no response was chosen.'
               : '${e.error}',
@@ -169,8 +174,7 @@ class _RecorderExamplePageState extends State<RecorderExamplePage> {
       milliseconds: stopwatch.elapsedMilliseconds,
       provenance: switch (ResponseOrigin.of(response)) {
         ReplayOrigin() => _Provenance.replayed,
-        FixtureOrigin() ||
-        LiveOrigin() =>
+        FixtureOrigin() || LiveOrigin() =>
           recorder.isRecording ? _Provenance.recorded : _Provenance.fixture,
       },
       body: _prettifyJson(response.data),
@@ -232,7 +236,9 @@ class _RecorderExamplePageState extends State<RecorderExamplePage> {
                       child: SelectableText(
                         entry.body,
                         style: const TextStyle(
-                            fontFamily: 'monospace', fontSize: 12),
+                          fontFamily: 'monospace',
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ),
@@ -273,12 +279,13 @@ class _RecorderExamplePageState extends State<RecorderExamplePage> {
               children: [
                 _requestChip(Icons.login, 'POST /login', () {
                   _request(
-                      'POST',
+                    'POST',
+                    '/login',
+                    () => dio.post(
                       '/login',
-                      () => dio.post('/login', data: {
-                            'username': 'admin',
-                            'password': '123456',
-                          }));
+                      data: {'username': 'admin', 'password': '123456'},
+                    ),
+                  );
                 }),
                 const SizedBox(width: 8),
                 _requestChip(Icons.monitor_heart, 'GET /health', () {
@@ -287,12 +294,13 @@ class _RecorderExamplePageState extends State<RecorderExamplePage> {
                 const SizedBox(width: 8),
                 _requestChip(Icons.search, 'GET /search', () {
                   _request(
-                      'GET',
-                      '/search?page=1&q=flutter',
-                      () => dio.get('/search', queryParameters: {
-                            'page': '1',
-                            'q': 'flutter',
-                          }));
+                    'GET',
+                    '/search?page=1&q=flutter',
+                    () => dio.get(
+                      '/search',
+                      queryParameters: {'page': '1', 'q': 'flutter'},
+                    ),
+                  );
                 }),
               ],
             ),
@@ -327,14 +335,16 @@ class _RecorderExamplePageState extends State<RecorderExamplePage> {
       margin: EdgeInsets.zero,
       child: ListView.separated(
         itemCount: _log.length,
-        separatorBuilder: (_, __) => const Divider(height: 1),
+        separatorBuilder: (_, _) => const Divider(height: 1),
         itemBuilder: (context, index) {
           final entry = _log[index];
           return ListTile(
             dense: true,
             leading: _ProvenanceChip(provenance: entry.provenance),
-            title: Text('${entry.method} ${entry.path}',
-                overflow: TextOverflow.ellipsis),
+            title: Text(
+              '${entry.method} ${entry.path}',
+              overflow: TextOverflow.ellipsis,
+            ),
             trailing: Text(
               '${entry.status} · ${entry.milliseconds} ms',
               style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
@@ -379,69 +389,69 @@ class _StatusCard extends StatelessWidget {
     final session = recorder.replaySession;
     final (color, onColor, icon, title, hint) = switch (recorder.mode) {
       RecorderMode.recording => (
-          Colors.red[50]!,
-          Colors.red[900]!,
-          Icons.fiber_manual_record,
-          'Recording · ${recorder.recordedCount}',
-          'Every response you pick is captured.',
-        ),
+        Colors.red[50]!,
+        Colors.red[900]!,
+        Icons.fiber_manual_record,
+        'Recording · ${recorder.recordedCount}',
+        'Every response you pick is captured.',
+      ),
       RecorderMode.replaying => (
-          Colors.green[50]!,
-          Colors.green[900]!,
-          Icons.replay_circle_filled,
-          'Replaying "${session?.name}"',
-          'Recorded choices return in order; when they run out, the '
-              'picker returns (remembered picks answer silently).',
-        ),
+        Colors.green[50]!,
+        Colors.green[900]!,
+        Icons.replay_circle_filled,
+        'Replaying "${session?.name}"',
+        'Recorded choices return in order; when they run out, the '
+            'picker returns (remembered picks answer silently).',
+      ),
       RecorderMode.idle => (
-          Colors.blueGrey[50]!,
-          Colors.blueGrey[800]!,
-          Icons.rule,
-          'Fixtures — you pick each response',
-          hasSessions
-              ? 'Replay saved choices, or record new ones.'
-              : 'Record while picking — your choices become a session.',
-        ),
+        Colors.blueGrey[50]!,
+        Colors.blueGrey[800]!,
+        Icons.rule,
+        'Fixtures — you pick each response',
+        hasSessions
+            ? 'Replay saved choices, or record new ones.'
+            : 'Record while picking — your choices become a session.',
+      ),
     };
 
     final actions = switch (recorder.mode) {
       RecorderMode.idle => [
-          IconButton.filled(
-            tooltip: 'Start recording',
-            style: IconButton.styleFrom(backgroundColor: Colors.red),
-            icon: const Icon(Icons.fiber_manual_record, size: 20),
-            onPressed: onRecord,
-          ),
-          IconButton(
-            tooltip: 'Sessions',
-            icon: const Icon(Icons.video_library_outlined),
-            onPressed: onSessions,
-          ),
-        ],
+        IconButton.filled(
+          tooltip: 'Start recording',
+          style: IconButton.styleFrom(backgroundColor: Colors.red),
+          icon: const Icon(Icons.fiber_manual_record, size: 20),
+          onPressed: onRecord,
+        ),
+        IconButton(
+          tooltip: 'Sessions',
+          icon: const Icon(Icons.video_library_outlined),
+          onPressed: onSessions,
+        ),
+      ],
       RecorderMode.recording => [
-          IconButton.filled(
-            tooltip: 'Stop and save',
-            icon: const Icon(Icons.stop, size: 20),
-            onPressed: onStopRecording,
-          ),
-        ],
+        IconButton.filled(
+          tooltip: 'Stop and save',
+          icon: const Icon(Icons.stop, size: 20),
+          onPressed: onStopRecording,
+        ),
+      ],
       RecorderMode.replaying => [
-          IconButton(
-            tooltip: 'Restart replay',
-            icon: const Icon(Icons.replay),
-            onPressed: onRestartReplay,
-          ),
-          IconButton(
-            tooltip: 'Stop replay',
-            icon: const Icon(Icons.stop_circle_outlined),
-            onPressed: onStopReplay,
-          ),
-          IconButton(
-            tooltip: 'Sessions',
-            icon: const Icon(Icons.video_library_outlined),
-            onPressed: onSessions,
-          ),
-        ],
+        IconButton(
+          tooltip: 'Restart replay',
+          icon: const Icon(Icons.replay),
+          onPressed: onRestartReplay,
+        ),
+        IconButton(
+          tooltip: 'Stop replay',
+          icon: const Icon(Icons.stop_circle_outlined),
+          onPressed: onStopReplay,
+        ),
+        IconButton(
+          tooltip: 'Sessions',
+          icon: const Icon(Icons.video_library_outlined),
+          onPressed: onSessions,
+        ),
+      ],
     };
 
     final total = session?.interactions.length ?? 0;
@@ -465,15 +475,21 @@ class _StatusCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
-                        style: TextStyle(
-                            color: onColor,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14)),
-                    Text(hint,
-                        style: TextStyle(
-                            color: onColor.withValues(alpha: 0.85),
-                            fontSize: 12)),
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: onColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                    Text(
+                      hint,
+                      style: TextStyle(
+                        color: onColor.withValues(alpha: 0.85),
+                        fontSize: 12,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -500,8 +516,10 @@ class _StatusCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text('$served / $total',
-                        style: TextStyle(color: onColor, fontSize: 12)),
+                    Text(
+                      '$served / $total',
+                      style: TextStyle(color: onColor, fontSize: 12),
+                    ),
                     Icon(
                       timelineExpanded ? Icons.expand_less : Icons.expand_more,
                       size: 18,
@@ -560,14 +578,21 @@ class _TimelineList extends StatelessWidget {
             child: Row(
               children: [
                 order == null
-                    ? Icon(Icons.radio_button_unchecked,
-                        size: 16, color: Colors.green[200])
+                    ? Icon(
+                        Icons.radio_button_unchecked,
+                        size: 16,
+                        color: Colors.green[200],
+                      )
                     : CircleAvatar(
                         radius: 8,
                         backgroundColor: Colors.green,
-                        child: Text('$order',
-                            style: const TextStyle(
-                                fontSize: 10, color: Colors.white)),
+                        child: Text(
+                          '$order',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                 const SizedBox(width: 8),
                 Expanded(

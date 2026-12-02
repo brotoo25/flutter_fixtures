@@ -338,7 +338,6 @@ This will show a dialog allowing users to choose which fixture response to retur
 ### Complete Example
 
 ```dart
-import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_fixtures_dio/flutter_fixtures_dio.dart';
 

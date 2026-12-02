@@ -1,10 +1,8 @@
-// The replacement, package:material_ui, needs Flutter 3.47; this package
-// still supports older SDKs.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../fixture_recorder.dart';
 import '../recording_session.dart';
+import 'host_scope.dart';
 
 /// Shows the built-in saved-sessions sheet for a [FixtureRecorder].
 ///
@@ -18,9 +16,8 @@ Future<void> showRecordingSessionsSheet(
   BuildContext context,
   FixtureRecorder recorder,
 ) {
-  return showModalBottomSheet<void>(
+  return showHostBottomSheet<void>(
     context: context,
-    showDragHandle: true,
     builder: (context) => _SessionListSheet(recorder: recorder),
   );
 }
@@ -69,8 +66,10 @@ class _SessionListSheetState extends State<_SessionListSheet> {
           }
           final sessions = snapshot.data!;
           if (sessions.isEmpty) {
-            return _message('No recorded sessions yet.\n'
-                'Start a recording and exercise the app to create one.');
+            return _message(
+              'No recorded sessions yet.\n'
+              'Start a recording and exercise the app to create one.',
+            );
           }
           return ListView(
             shrinkWrap: true,
@@ -96,9 +95,7 @@ class _SessionListSheetState extends State<_SessionListSheet> {
                       ? const Icon(Icons.play_circle)
                       : const Icon(Icons.movie_outlined),
                   title: Text(summary.name),
-                  subtitle: Text(
-                    '${summary.interactionCount} interactions',
-                  ),
+                  subtitle: Text('${summary.interactionCount} interactions'),
                   trailing: IconButton(
                     tooltip: 'Delete session',
                     icon: const Icon(Icons.delete_outline),

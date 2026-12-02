@@ -17,7 +17,8 @@ RecordingSession session(String id, {DateTime? recordedAt, Object? body}) {
           target: '/users?page=1',
           payload: {'filter': 'active'},
         ),
-        response: body ??
+        response:
+            body ??
             {
               'statusCode': 200,
               'headers': {
@@ -128,29 +129,35 @@ void main() {
 
     test('saving the same id overwrites', () async {
       await store.save(session('s1'));
-      await store.save(RecordingSession(
-        id: 's1',
-        name: 'Renamed',
-        recordedAt: DateTime(2026, 8, 29),
-        interactions: const [],
-      ));
+      await store.save(
+        RecordingSession(
+          id: 's1',
+          name: 'Renamed',
+          recordedAt: DateTime(2026, 8, 29),
+          interactions: const [],
+        ),
+      );
 
       expect((await store.load('s1'))?.name, 'Renamed');
       expect(await store.list(), hasLength(1));
     });
 
-    test('a response that cannot be JSON-encoded fails loudly at save',
-        () async {
-      expect(
-        () => store.save(session('bad', body: Object())),
-        throwsA(isA<StateError>().having(
-          (e) => e.message,
-          'message',
-          contains('Session bad'),
-        )),
-      );
-      expect(await store.list(), isEmpty);
-    });
+    test(
+      'a response that cannot be JSON-encoded fails loudly at save',
+      () async {
+        expect(
+          () => store.save(session('bad', body: Object())),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              contains('Session bad'),
+            ),
+          ),
+        );
+        expect(await store.list(), isEmpty);
+      },
+    );
 
     test('a malformed session file fails loudly on list and load', () async {
       File('${dir.path}/bad.json').writeAsStringSync('not json');
@@ -158,23 +165,25 @@ void main() {
       expect(store.load('bad'), throwsFormatException);
     });
 
-    test('listing reads the summary without parsing recorded traffic',
-        () async {
-      await store.save(session('s1'));
-      // Keep the head save() wrote, break everything after it: listing
-      // still answers, because it never reads that far.
-      final file = File('${dir.path}/s1.json');
-      final content = await file.readAsString();
-      final head = content.substring(0, content.indexOf('"interactions"'));
-      await file.writeAsString('$head"interactions":[{broken');
+    test(
+      'listing reads the summary without parsing recorded traffic',
+      () async {
+        await store.save(session('s1'));
+        // Keep the head save() wrote, break everything after it: listing
+        // still answers, because it never reads that far.
+        final file = File('${dir.path}/s1.json');
+        final content = await file.readAsString();
+        final head = content.substring(0, content.indexOf('"interactions"'));
+        await file.writeAsString('$head"interactions":[{broken');
 
-      final summary = (await store.list()).single;
+        final summary = (await store.list()).single;
 
-      expect(summary.id, 's1');
-      expect(summary.name, 'Session s1');
-      expect(summary.recordedAt, DateTime(2026, 8, 28));
-      expect(summary.interactionCount, 1);
-    });
+        expect(summary.id, 's1');
+        expect(summary.name, 'Session s1');
+        expect(summary.recordedAt, DateTime(2026, 8, 28));
+        expect(summary.interactionCount, 1);
+      },
+    );
 
     test('lists a session file written without interactionCount', () async {
       final legacy = session('old').toJson()..remove('interactionCount');
@@ -187,27 +196,33 @@ void main() {
       expect(summary.interactionCount, 1);
     });
 
-    test('a name that looks like the interactions key lists correctly',
-        () async {
-      const name = 'odd ,"interactions":[ name';
-      await store.save(RecordingSession(
-        id: 'odd',
-        name: name,
-        recordedAt: DateTime(2026, 8, 28),
-        interactions: session('x').interactions,
-      ));
+    test(
+      'a name that looks like the interactions key lists correctly',
+      () async {
+        const name = 'odd ,"interactions":[ name';
+        await store.save(
+          RecordingSession(
+            id: 'odd',
+            name: name,
+            recordedAt: DateTime(2026, 8, 28),
+            interactions: session('x').interactions,
+          ),
+        );
 
-      expect((await store.list()).single.name, name);
-    });
+        expect((await store.list()).single.name, name);
+      },
+    );
 
     test('a summary longer than the head that is read still lists', () async {
       final name = 'n' * 10000;
-      await store.save(RecordingSession(
-        id: 'long',
-        name: name,
-        recordedAt: DateTime(2026, 8, 28),
-        interactions: session('x').interactions,
-      ));
+      await store.save(
+        RecordingSession(
+          id: 'long',
+          name: name,
+          recordedAt: DateTime(2026, 8, 28),
+          interactions: session('x').interactions,
+        ),
+      );
 
       final summary = (await store.list()).single;
 
