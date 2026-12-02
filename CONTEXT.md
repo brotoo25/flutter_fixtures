@@ -291,6 +291,6 @@ statement to sqflite, `FixtureDatabaseAdapter` serves it through the
 Fixture Pipeline, `RecorderDatabaseAdapter` wraps an inner statement
 adapter with decide/record — each is one `run`, and so is a custom
 adapter. Results are normalized back to sqflite's return shapes in the
-base: `decodeRows` passes sqflite's own rows through uncopied and restores
-rows that crossed a JSON round trip; either way rows are read-only, as
-sqflite's are.
+base: `decodeRows` wraps each row in a read-only view (converting first
+only the rows that crossed a JSON round trip untyped), so rows are never
+copied and never writable, as sqflite's are.

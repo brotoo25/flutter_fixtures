@@ -34,15 +34,12 @@ void main() {
       expect(rows.single['name'], equals('Alice'));
     });
 
-    test('query hands back sqflite\'s own rows, uncopied and read-only',
-        () async {
+    test('query returns read-only rows, as sqflite does', () async {
       await db.insert('users', {'name': 'Alice'});
 
-      final direct = await db.database.query('users');
       final rows = await db.query('users');
 
-      // Same row type as sqflite's result — no per-row copy was made.
-      expect(rows.single.runtimeType, direct.single.runtimeType);
+      expect(rows.single['name'], 'Alice');
       expect(() => rows.single['name'] = 'Bob', throwsUnsupportedError);
     });
 

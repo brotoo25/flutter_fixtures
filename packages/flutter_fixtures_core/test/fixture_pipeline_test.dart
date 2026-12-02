@@ -20,6 +20,20 @@ class _FakeSource implements FixtureSource<String> {
       payloads[document.identifier];
 }
 
+/// A source whose documents carry their payload inline.
+class _InlineSource implements FixtureSource<String> {
+  _InlineSource(this.collections);
+
+  final Map<String, FixtureCollection> collections;
+
+  @override
+  Future<FixtureCollection?> resolve(String request) async =>
+      collections[request];
+
+  @override
+  Future<Object?> data(FixtureDocument document) async => document.data;
+}
+
 class _FakeView implements DataSelectorView {
   _FakeView(this._onPick);
 
@@ -186,6 +200,50 @@ void main() {
         )),
       );
     });
+  });
+
+  test('a pick shared by concurrent requests serves each its own document',
+      () async {
+    // Two requests whose collections look identical to the picker but
+    // carry different payloads.
+    FixtureCollection collectionWith(String payload) => FixtureCollection(
+          description: 'Users API',
+          items: [
+            FixtureDocument(
+                identifier: 'ok',
+                description: '200 OK',
+                defaultOption: true,
+                data: payload),
+            FixtureDocument(
+                identifier: 'not_found',
+                description: '404 Not Found',
+                defaultOption: false,
+                data: 'missing $payload'),
+          ],
+        );
+    final answer = Completer<FixtureChoice?>();
+    final view = _FakeView((fixture) async {
+      final document = fixture.items.first;
+      await answer.future;
+      return FixtureChoice(document: document);
+    });
+    final pipeline = FixturePipeline<String>(
+      source: _InlineSource({
+        '/a': collectionWith('payload a'),
+        '/b': collectionWith('payload b'),
+      }),
+      selector: DataSelectorType.pick,
+      view: view,
+    );
+
+    final first = pipeline.serve('/a');
+    final second = pipeline.serve('/b');
+    await Future<void>.delayed(Duration.zero);
+    answer.complete(null);
+
+    expect(((await first) as FixtureServed).payload, 'payload a');
+    expect(((await second) as FixtureServed).payload, 'payload b');
+    expect(view.pickCount, 1);
   });
 
   group('Selection Memory', () {

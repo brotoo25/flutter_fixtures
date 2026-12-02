@@ -30,18 +30,20 @@ abstract class StatementDatabaseAdapter implements DatabaseAdapter {
 
   /// Normalizes a rows result into sqflite's row shape.
   ///
-  /// Rows that already have it — sqflite's own result — are returned as
-  /// they are, without copying. Anything else (rows that went through a
-  /// JSON round trip as `List<dynamic>` of `Map<dynamic, dynamic>`, fixture
-  /// payloads) is converted. Either way the rows are read-only, as
-  /// sqflite's are: copy a row (`Map.of(row)`) before changing it.
+  /// Rows are not copied when they already are string-keyed maps —
+  /// sqflite's own rows, rows decoded from JSON — only wrapped in a
+  /// read-only view; a `Map<dynamic, dynamic>` row is converted first.
+  /// Rows are read-only whichever adapter produced them, as sqflite's are,
+  /// so a caller can never change a fixture or a recording through them:
+  /// copy a row (`Map.of(row)`) before changing it.
   static List<Map<String, dynamic>> decodeRows(Object? result) {
-    if (result is List<Map<String, dynamic>>) {
-      return result;
-    }
     return [
       for (final row in (result as List? ?? const []))
-        UnmodifiableMapView(Map<String, dynamic>.from(row as Map)),
+        UnmodifiableMapView(
+          row is Map<String, dynamic>
+              ? row
+              : Map<String, dynamic>.from(row as Map),
+        ),
     ];
   }
 

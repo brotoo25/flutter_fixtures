@@ -5,12 +5,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('StatementDatabaseAdapter.decodeRows', () {
-    test('returns rows already in sqflite\'s shape as they are', () {
-      final rows = <Map<String, dynamic>>[
+    test('wraps string-keyed rows read-only, without copying them', () {
+      final source = <Map<String, dynamic>>[
         {'id': 1},
       ];
 
-      expect(StatementDatabaseAdapter.decodeRows(rows), same(rows));
+      final rows = StatementDatabaseAdapter.decodeRows(source);
+
+      expect(() => rows.single['id'] = 2, throwsUnsupportedError);
+      // A view, not a copy: it still reads through to the source row.
+      source.single['id'] = 3;
+      expect(rows.single['id'], 3);
     });
 
     test('restores rows that crossed a JSON round trip, read-only', () {

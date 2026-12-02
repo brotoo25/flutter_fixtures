@@ -211,10 +211,17 @@ class FixturePipeline<TRequest> {
         }
         // A cancelled pick (null) propagates instead of silently choosing.
         final choice = await _pickOnce(key, fixture, view);
-        if (choice != null && choice.remember) {
-          _remembered[key] = choice.document.identifier;
+        if (choice == null) return null;
+        final chosenId = choice.document.identifier;
+        if (choice.remember) {
+          _remembered[key] = chosenId;
         }
-        return choice?.document;
+        // The pick may be one shared with a concurrent request, made on
+        // that request's collection: serve this collection's own document.
+        return items.firstWhere(
+          (item) => item.identifier == chosenId,
+          orElse: () => choice.document,
+        );
     }
   }
 
