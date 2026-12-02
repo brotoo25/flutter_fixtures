@@ -7,10 +7,12 @@ import 'package:flutter_fixtures_core/flutter_fixtures_core.dart';
 /// Every request is normalized into an [HttpFixtureRequest] and served by
 /// the pipeline — sources, selection strategy, picker, memory and delay all
 /// live there. This interceptor only renders the outcome in Dio's terms: a
-/// [FixtureServed] becomes a [Response] whose status comes from the
-/// document's description, and a [FixtureMiss] rejects with a
-/// [DioException] whose `error` is the miss itself, so callers can branch
-/// on [FixtureNotFound], [FixtureEmpty], or [FixtureCancelled].
+/// [FixtureServed] becomes a [Response] with the document's
+/// `statusCode`, and a [FixtureMiss] rejects with a [DioException] whose
+/// `error` is the miss itself, so callers can branch on [FixtureNotFound],
+/// [FixtureEmpty], or [FixtureCancelled]. Anything else that goes wrong —
+/// a source that throws, a document without a status — rejects with the
+/// original error object in `DioException.error`.
 ///
 /// ```dart
 /// final pipeline = FixturePipeline(
@@ -59,14 +61,18 @@ class FixturesInterceptor extends Interceptor {
             ),
           );
         case FixtureServed(:final document, :final payload):
-          // HTTP fixtures encode the response status in the description.
           final statusCode = document.statusCode;
           if (statusCode == null) {
+            final error = FormatException(
+              'Fixture document "${document.identifier}" has no HTTP status: '
+              'set "status", or start its description with a 3-digit code '
+              '(description: "${document.description}").',
+            );
             return handler.reject(
               DioException(
                 requestOptions: options,
-                error: 'Fixture description "${document.description}" '
-                    'must start with a 3-digit HTTP status code.',
+                error: error,
+                message: error.message,
               ),
             );
           }
@@ -82,7 +88,7 @@ class FixturesInterceptor extends Interceptor {
           // re-deriving it (see ResponseOrigin).
           response.headers.set(documentHeader, document.identifier);
           final filePath = document.dataPath;
-          if (filePath != null && filePath.isNotEmpty) {
+          if (filePath != null) {
             response.headers.set(filePathHeader, filePath);
           }
 
@@ -91,12 +97,15 @@ class FixturesInterceptor extends Interceptor {
           // fixture-served response like any other.
           return handler.resolve(response, true);
       }
-    } catch (e) {
-      // If anything goes wrong, reject the request with the error
+    } catch (e, stackTrace) {
+      // Keep the original error and its stack trace, so callers can branch
+      // on the error's type and see where it came from.
       return handler.reject(
         DioException(
           requestOptions: options,
-          error: 'Error processing fixture: $e',
+          error: e,
+          stackTrace: stackTrace,
+          message: 'Error processing fixture: $e',
         ),
       );
     }

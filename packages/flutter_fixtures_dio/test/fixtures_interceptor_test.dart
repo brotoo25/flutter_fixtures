@@ -309,7 +309,7 @@ void main() {
         });
         final interceptor = FixturesInterceptor(
           pipeline: FixturePipeline(
-            source: HttpFixtureSources(sourcesWith(loader)),
+            sources: sourcesWith(loader),
             selector: DataSelectorType.defaultValue,
           ),
         );
@@ -339,7 +339,7 @@ void main() {
         });
         final interceptor = FixturesInterceptor(
           pipeline: FixturePipeline(
-            source: HttpFixtureSources(sourcesWith(loader)),
+            sources: sourcesWith(loader),
             selector: DataSelectorType.defaultValue,
           ),
         );
@@ -368,7 +368,7 @@ void main() {
         );
         final interceptor = FixturesInterceptor(
           pipeline: FixturePipeline(
-            source: HttpFixtureSources([wrongSource, winningSource]),
+            sources: [wrongSource, winningSource],
             selector: DataSelectorType.defaultValue,
           ),
         );
@@ -453,8 +453,38 @@ void main() {
 
         expect(
           handler.rejected!.error,
-          contains('must start with a 3-digit HTTP status code'),
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            allOf(contains('"list"'), contains('has no HTTP status')),
+          ),
         );
+      });
+
+      test('serves a prose-described document with an explicit status',
+          () async {
+        final interceptor = FixturesInterceptor(
+          pipeline: FixturePipeline(
+            source: FakeSource(
+              collection: FixtureCollection(
+                description: 'Users',
+                items: [
+                  FixtureDocument(
+                    identifier: 'list',
+                    description: 'Returns list of all users',
+                    defaultOption: true,
+                    statusCode: 206,
+                  ),
+                ],
+              ),
+            ),
+            selector: DataSelectorType.defaultValue,
+          ),
+        );
+
+        final handler = await run(interceptor);
+
+        expect(handler.resolved!.statusCode, equals(206));
       });
 
       test('rejects when a source throws', () async {
@@ -467,8 +497,15 @@ void main() {
 
         final handler = await run(interceptor);
 
-        expect(handler.rejected!.error, contains('Error processing fixture:'));
-        expect(handler.rejected!.error, contains('broken source'));
+        // The original error survives, with its type and stack trace.
+        final rejected = handler.rejected!;
+        expect(
+          rejected.error,
+          isA<StateError>()
+              .having((e) => e.message, 'message', 'broken source'),
+        );
+        expect(rejected.stackTrace.toString(), contains('ThrowingSource'));
+        expect(rejected.message, contains('Error processing fixture:'));
       });
     });
   });
