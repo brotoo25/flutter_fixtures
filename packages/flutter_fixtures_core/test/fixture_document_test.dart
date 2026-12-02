@@ -68,6 +68,25 @@ void main() {
           isNull,
         );
       });
+
+      test('an explicit status wins over the description', () {
+        final doc = FixtureDocument(
+          identifier: 'gone',
+          description: '200 looks fine',
+          defaultOption: false,
+          statusCode: 410,
+        );
+        expect(doc.statusCode, equals(410));
+      });
+
+      test('fromJson reads the status key, so prose descriptions work', () {
+        final doc = FixtureDocument.fromJson({
+          'identifier': 'list',
+          'description': 'Returns the list of users',
+          'status': 200,
+        });
+        expect(doc.statusCode, equals(200));
+      });
     });
 
     test('fromJson maps wire format fields', () {

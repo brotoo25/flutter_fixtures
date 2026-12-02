@@ -162,7 +162,9 @@ void main() {
       expect(await _servedId(pipeline), 'ok');
     });
 
-    test('default throws when nothing is marked default', () async {
+    test(
+        'default throws, naming the collection, when nothing is marked default',
+        () async {
       final pipeline = _pipeline(
         collection: FixtureCollection(
           description: 'No default',
@@ -175,7 +177,14 @@ void main() {
         ),
         selector: DataSelectorType.defaultValue,
       );
-      expect(() => pipeline.serve('/users'), throwsA(isA<StateError>()));
+      expect(
+        () => pipeline.serve('/users'),
+        throwsA(isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          allOf(contains('No default'), contains('marked as default')),
+        )),
+      );
     });
   });
 

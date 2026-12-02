@@ -401,6 +401,82 @@ void main() {
       expect(loader.loadCount, equals(1));
     });
 
+    test('concurrent first requests load the spec once', () async {
+      final loader = InMemoryAssetLoader({
+        'assets/openapi.json': jsonEncode({
+          'openapi': '3.0.0',
+          'paths': {
+            '/a': {
+              'get': {
+                'responses': {
+                  '200': {'description': 'OK'},
+                },
+              },
+            },
+          },
+        }),
+      });
+      final source = OpenApiFixtureSource(
+        specPath: 'assets/openapi.json',
+        assetLoader: loader,
+      );
+
+      final collections = await Future.wait([
+        for (var i = 0; i < 5; i++) source.resolve(req('GET', '/a')),
+      ]);
+
+      expect(collections, everyElement(isNotNull));
+      expect(loader.loadCount, equals(1));
+    });
+
+    test('a failed load is retried on the next request', () async {
+      final loader = InMemoryAssetLoader({});
+      final source = OpenApiFixtureSource(
+        specPath: 'assets/openapi.json',
+        assetLoader: loader,
+      );
+
+      await expectLater(
+        source.resolve(req('GET', '/a')),
+        throwsA(isA<StateError>()),
+      );
+      loader.files['assets/openapi.json'] = jsonEncode({
+        'openapi': '3.0.0',
+        'paths': {
+          '/a': {
+            'get': {
+              'responses': {
+                '200': {'description': 'OK'},
+              },
+            },
+          },
+        },
+      });
+
+      expect(await source.resolve(req('GET', '/a')), isNotNull);
+    });
+
+    test('documents carry the response status, whatever the description',
+        () async {
+      final source = sourceFor({
+        'openapi': '3.0.0',
+        'paths': {
+          '/a': {
+            'get': {
+              'responses': {
+                '201': {'description': 'Created'},
+                'default': {'description': 'Unexpected error'},
+              },
+            },
+          },
+        },
+      });
+
+      final collection = await source.resolve(req('GET', '/a'));
+
+      expect(collection!.items.map((d) => d.statusCode), [201, 500]);
+    });
+
     test('a missing spec fails loudly', () async {
       final source = OpenApiFixtureSource(
         specPath: 'assets/openapi.json',

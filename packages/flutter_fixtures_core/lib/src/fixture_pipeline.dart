@@ -68,13 +68,14 @@ class FixtureServed extends FixtureOutcome {
 /// The Fixture Pipeline: everything between "here is a request" and "here
 /// is the payload to serve", behind one call.
 ///
-/// [serve] runs find → select → load against the pipeline's [source] and
-/// reports a [FixtureOutcome]. Selection is owned entirely here — strategy
-/// dispatch ([DataSelectorType]), auto-selecting single-option
-/// collections, Selection Memory (choices the user asked to remember),
-/// single-flight deduplication of concurrent interactive picks, and the
-/// response [delay] — so a transport adapter holds one pipeline and only
-/// renders outcomes in its native types.
+/// [serve] runs find → select → load against the pipeline's [sources] and
+/// reports a [FixtureOutcome]. Precedence and selection are owned entirely
+/// here — sources consulted in order, strategy dispatch
+/// ([DataSelectorType]), auto-selecting single-option collections,
+/// Selection Memory (choices the user asked to remember), single-flight
+/// deduplication of concurrent interactive picks, and the response
+/// [delay] — so a transport adapter holds one pipeline and only renders
+/// outcomes in its native types.
 ///
 /// Selection Memory lives in the pipeline instance: build one pipeline
 /// per lifetime you want choices remembered for (typically once, next to
@@ -90,9 +91,24 @@ class FixtureServed extends FixtureOutcome {
 /// );
 /// dio.interceptors.add(FixturesInterceptor(pipeline: pipeline));
 /// ```
+///
+/// To layer several sources — fixture files over an OpenAPI spec, say —
+/// pass [sources] instead of `source`:
+///
+/// ```dart
+/// FixturePipeline(
+///   sources: [
+///     HttpFileFixtureSource(),
+///     OpenApiFixtureSource(specPath: 'assets/fixtures/openapi.json'),
+///   ],
+///   selector: DataSelectorType.pick,
+/// );
+/// ```
 class FixturePipeline<TRequest> {
-  /// Where fixture collections come from.
-  final FixtureSource<TRequest> source;
+  /// Where fixture collections come from, in precedence order: the first
+  /// source that resolves a request wins, and that source alone provides
+  /// the selected document's payload.
+  final List<FixtureSource<TRequest>> sources;
 
   /// How a document is chosen from a collection.
   final DataSelectorType selector;
@@ -112,33 +128,50 @@ class FixturePipeline<TRequest> {
   // collection share one dialog.
   final Map<String, Future<FixtureChoice?>> _pendingPicks = {};
 
+  final math.Random _random = math.Random();
+
+  /// Creates a pipeline over one [source], or over several [sources] in
+  /// precedence order — exactly one of the two must be given.
   FixturePipeline({
-    required this.source,
+    FixtureSource<TRequest>? source,
+    List<FixtureSource<TRequest>>? sources,
     required this.selector,
     this.view,
     this.delay = DataSelectorDelay.instant,
-  });
+  }) : sources = List.unmodifiable(sources ?? [if (source != null) source]) {
+    if ((source == null) == (sources == null)) {
+      throw ArgumentError(
+        'Provide exactly one of source or sources to FixturePipeline.',
+      );
+    }
+  }
 
   /// Serves one request: finds its collection, selects a document, loads
   /// the payload.
   ///
   /// Never throws for a miss — [FixtureNotFound], [FixtureEmpty], and
   /// [FixtureCancelled] are returned as outcomes for the adapter to render
-  /// (or throw). Exceptions from the source propagate.
+  /// (or throw). Exceptions from a source propagate.
   Future<FixtureOutcome> serve(TRequest request) async {
-    final collection = await source.resolve(request);
-    if (collection == null) {
-      return const FixtureNotFound();
+    for (final source in sources) {
+      final collection = await source.resolve(request);
+      if (collection == null) continue;
+      if (collection.items.isEmpty) {
+        return const FixtureEmpty();
+      }
+      final document = await _select(collection);
+      if (document == null) {
+        return const FixtureCancelled();
+      }
+      if (delay > Duration.zero) {
+        await Future<void>.delayed(delay);
+      }
+      return FixtureServed(
+        document: document,
+        payload: await source.data(document),
+      );
     }
-    if (collection.items.isEmpty) {
-      return const FixtureEmpty();
-    }
-    final document = await _select(collection);
-    if (document == null) {
-      return const FixtureCancelled();
-    }
-    return FixtureServed(
-        document: document, payload: await source.data(document));
+    return const FixtureNotFound();
   }
 
   /// Forgets the remembered choice for this collection, so the next pick
@@ -150,61 +183,46 @@ class FixturePipeline<TRequest> {
   /// Forgets every remembered choice.
   void clearRememberedSelections() => _remembered.clear();
 
+  /// The document to serve, or `null` when the user cancelled the pick.
   Future<FixtureDocument?> _select(FixtureCollection fixture) async {
+    final items = fixture.items;
     // A single option needs no strategy and no UI.
-    if (fixture.items.length == 1) {
-      await Future<void>.delayed(delay);
-      return fixture.items.first;
-    }
+    if (items.length == 1) return items.first;
 
-    if (selector == DataSelectorType.pick) {
-      final remembered = _getRemembered(fixture);
-      if (remembered != null) {
-        await Future<void>.delayed(delay);
-        return remembered;
-      }
-      final view = this.view;
-      if (view == null) {
-        await Future<void>.delayed(delay);
-        return fixture.items.first;
-      }
-      final choice = await _pickOnce(fixture, view);
-      if (choice == null) {
-        // User cancelled — propagate instead of silently picking an item.
-        return null;
-      }
-      if (choice.remember) {
-        _remembered[_signature(fixture)] = choice.document.identifier;
-      }
-      await Future<void>.delayed(delay);
-      return choice.document;
+    switch (selector) {
+      case DataSelectorType.defaultValue:
+        return items.firstWhere(
+          (option) => option.defaultOption ?? false,
+          orElse: () => throw StateError(
+            'No document in fixture collection "${fixture.description}" is '
+            'marked as default. Mark one with "default": true, or use '
+            'another DataSelectorType.',
+          ),
+        );
+      case DataSelectorType.random:
+        return items[_random.nextInt(items.length)];
+      case DataSelectorType.pick:
+        final view = this.view;
+        if (view == null) return items.first;
+        final key = _signature(fixture);
+        final rememberedId = _remembered[key];
+        for (final item in items) {
+          if (item.identifier == rememberedId) return item;
+        }
+        // A cancelled pick (null) propagates instead of silently choosing.
+        final choice = await _pickOnce(key, fixture, view);
+        if (choice != null && choice.remember) {
+          _remembered[key] = choice.document.identifier;
+        }
+        return choice?.document;
     }
-
-    final selected = switch (selector) {
-      DataSelectorType.defaultValue =>
-        fixture.items.firstWhere((option) => option.defaultOption ?? false),
-      DataSelectorType.random =>
-        fixture.items[math.Random().nextInt(fixture.items.length)],
-      DataSelectorType.pick => throw StateError('handled above'),
-    };
-    await Future<void>.delayed(delay);
-    return selected;
-  }
-
-  FixtureDocument? _getRemembered(FixtureCollection fixture) {
-    final id = _remembered[_signature(fixture)];
-    if (id == null) return null;
-    for (final doc in fixture.items) {
-      if (doc.identifier == id) return doc;
-    }
-    return null;
   }
 
   Future<FixtureChoice?> _pickOnce(
+    String key,
     FixtureCollection fixture,
     DataSelectorView view,
   ) {
-    final key = _signature(fixture);
     final pending = _pendingPicks[key];
     if (pending != null) {
       return pending;

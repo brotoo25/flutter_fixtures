@@ -36,7 +36,7 @@ void main() {
       expect(loader.requestedPaths, equals(['assets/fixtures/GET_users.json']));
     });
 
-    test('tries candidates in priority order: exact, values, *, {{key}}',
+    test('tries candidates most specific first: values, *, {{key}}, path',
         () async {
       final loader = InMemoryAssetLoader({});
       final source = HttpFileFixtureSource(assetLoader: loader);
@@ -50,12 +50,30 @@ void main() {
       expect(
         loader.requestedPaths,
         equals([
-          'assets/fixtures/GET_search.json',
           'assets/fixtures/GET_search_2_test.json',
           'assets/fixtures/GET_search_*_*.json',
           'assets/fixtures/GET_search_{{page}}_{{q}}.json',
+          'assets/fixtures/GET_search.json',
         ]),
       );
+    });
+
+    test('a value-specific file wins over the query-less one', () async {
+      final loader = InMemoryAssetLoader({
+        'assets/fixtures/GET_search.json':
+            '{"description": "generic", "values": []}',
+        'assets/fixtures/GET_search_2_test.json':
+            '{"description": "specific", "values": []}',
+      });
+      final source = HttpFileFixtureSource(assetLoader: loader);
+
+      final result = await source.resolve(const HttpFixtureRequest(
+        method: 'GET',
+        path: '/search',
+        queryParameters: {'q': 'test', 'page': 2},
+      ));
+
+      expect(result!.description, equals('specific'));
     });
 
     test('respects a custom mock folder', () async {

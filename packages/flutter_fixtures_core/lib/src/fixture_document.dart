@@ -12,10 +12,14 @@ class FixtureDocument {
   final String identifier;
 
   /// A human-readable description of this fixture document.
-  ///
-  /// For HTTP fixtures the description conventionally starts with a 3-digit
-  /// status code (e.g. `"200 Success"`); [statusCode] exposes it parsed.
   final String description;
+
+  /// The HTTP status code this document is served with, if any.
+  ///
+  /// Set explicitly (`"status": 200` in a fixture file), or — when absent —
+  /// read from a 3-digit code at the start of [description]
+  /// (`"200 Success"`). `null` when neither is present.
+  final int? statusCode;
 
   /// Whether this is the default option in the collection
   final bool? defaultOption;
@@ -30,10 +34,12 @@ class FixtureDocument {
     required this.identifier,
     required this.description,
     required this.defaultOption,
+    int? statusCode,
     this.data,
     String? dataPath,
-    // An empty path means "no external file".
-  }) : dataPath = (dataPath != null && dataPath.isEmpty) ? null : dataPath {
+  })  : statusCode = statusCode ?? _statusCodeIn(description),
+        // An empty path means "no external file".
+        dataPath = (dataPath != null && dataPath.isEmpty) ? null : dataPath {
     if (data != null && this.dataPath != null) {
       throw ArgumentError(
         'A fixture document may provide either data or dataPath, not both '
@@ -48,18 +54,16 @@ class FixtureDocument {
       identifier: json['identifier'] as String,
       description: json['description'] as String,
       defaultOption: json['default'] as bool? ?? false,
+      statusCode: json['status'] as int?,
       data: json['data'],
       dataPath: json['dataPath'] as String?,
     );
   }
 
-  /// The HTTP status code encoded at the start of [description], if any.
-  ///
-  /// Parsed once here so consumers read a typed field instead of slicing
-  /// the description string. Returns `null` when the description does not
-  /// start with a 3-digit code.
-  int? get statusCode {
-    final match = RegExp(r'^\s*(\d{3})\b').firstMatch(description);
+  static final RegExp _leadingStatusCode = RegExp(r'^\s*(\d{3})\b');
+
+  static int? _statusCodeIn(String description) {
+    final match = _leadingStatusCode.firstMatch(description);
     return match == null ? null : int.parse(match.group(1)!);
   }
 }

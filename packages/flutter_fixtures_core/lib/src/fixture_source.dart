@@ -14,9 +14,9 @@ import 'fixture_document.dart';
 /// belongs to [FixtureCollection] and [FixtureDocument] alone.
 ///
 /// Built-in adapters: [FixtureFileSource] (fixture files, parameterized by
-/// the domain's naming convention), `OpenApiFixtureSource` (HTTP fixtures
-/// derived from an OpenAPI document), and the composite `FixtureSources`
-/// (ordered precedence over several sources).
+/// the domain's naming convention) and `OpenApiFixtureSource` (HTTP
+/// fixtures derived from an OpenAPI document). Several sources are layered
+/// by handing them to `FixturePipeline` in precedence order.
 abstract class FixtureSource<TRequest> {
   /// Returns the collection this source has for [request], or `null` if
   /// it has none — the pipeline then consults the next source, if any.

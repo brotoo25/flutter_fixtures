@@ -8,13 +8,17 @@ import 'http_fixture_source.dart';
 /// file names ([candidateNames]); file IO belongs to [FixtureFileSource].
 /// Candidates, most specific first:
 ///
-/// 1. `{METHOD}_{path}.json` — exact path, query ignored
-///    (`GET_users.json`);
-/// 2. `{METHOD}_{path}_{values}.json` — query values appended, sorted by
+/// 1. `{METHOD}_{path}_{values}.json` — query values appended, sorted by
 ///    key (`GET_search_2_test.json` for `?q=test&page=2`);
-/// 3. `{METHOD}_{path}_*_*.json` — one wildcard per query value;
-/// 4. `{METHOD}_{path}_{{key}}_{{key}}.json` — mustache placeholders named
-///    by the sorted query keys.
+/// 2. `{METHOD}_{path}_*_*.json` — one literal `*` per query value. Kept
+///    for existing fixtures; prefer the `{{key}}` form below, because `*`
+///    is not a legal file-name character on Windows;
+/// 3. `{METHOD}_{path}_{{key}}_{{key}}.json` — mustache placeholders named
+///    by the sorted query keys, matching any values;
+/// 4. `{METHOD}_{path}.json` — the path alone, query ignored
+///    (`GET_users.json`).
+///
+/// A request without query values has only the last candidate.
 class HttpFileFixtureSource extends FixtureFileSource<HttpFixtureRequest> {
   HttpFileFixtureSource({
     super.mockFolder = 'assets/fixtures',
@@ -26,34 +30,29 @@ class HttpFileFixtureSource extends FixtureFileSource<HttpFixtureRequest> {
     // Base file name from method and path (slashes replaced by underscores)
     final base = '${request.method}${request.path.replaceAll('/', '_')}';
 
-    // Prepare query parameter segments (deterministic order by key)
-    final queryParams = request.queryParameters;
-    final sortedKeys = queryParams.keys.toList()
-      ..sort((a, b) => a.compareTo(b));
-
-    String normalizeSegment(dynamic value) {
-      final str = value is List
-          ? value.map((v) => (v ?? '').toString()).join('-')
-          : (value ?? '').toString();
-      return str.replaceAll('/', '_').replaceAll(' ', '_');
-    }
-
-    final valueSegments = [
-      for (final k in sortedKeys) normalizeSegment(queryParams[k]),
-    ].where((s) => s.isNotEmpty).toList();
+    // Query parameters in a deterministic order (by key); empty values
+    // take no part in the value and wildcard names.
+    final query = request.queryParameters;
+    final sortedKeys = query.keys.toList()..sort();
+    final values = [
+      for (final key in sortedKeys)
+        if (_segment(query[key]).isNotEmpty) _segment(query[key]),
+    ];
 
     return [
-      // 1) Exact (no query params)
-      '$base.json',
-      if (valueSegments.isNotEmpty) ...[
-        // 2) Values appended (e.g., GET_search_foo_2.json)
-        '${base}_${valueSegments.join('_')}.json',
-        // 3) Wildcards for each query value (e.g., GET_search_*.json)
-        '${base}_${List.filled(valueSegments.length, '*').join('_')}.json',
-        // 4) Mustache named by key order (e.g., GET_search_{{page}}_{{q}}.json)
-        if (sortedKeys.isNotEmpty)
-          '${base}_${sortedKeys.map((k) => '{{$k}}').join('_')}.json',
+      if (values.isNotEmpty) ...[
+        '${base}_${values.join('_')}.json',
+        '${base}_${List.filled(values.length, '*').join('_')}.json',
+        '${base}_${sortedKeys.map((k) => '{{$k}}').join('_')}.json',
       ],
+      '$base.json',
     ];
+  }
+
+  static String _segment(Object? value) {
+    final text = value is List
+        ? value.map((v) => '${v ?? ''}').join('-')
+        : '${value ?? ''}';
+    return text.replaceAll('/', '_').replaceAll(' ', '_');
   }
 }

@@ -15,9 +15,10 @@ import 'openapi_schema_sampler.dart';
 /// schema-generated sample) — becomes a selectable document. Callers should
 /// prefer hand-written fixtures; this source is the generated fallback.
 ///
-/// A spec that cannot be loaded or holds malformed JSON fails loudly: the
-/// spec was explicitly configured, so a broken spec reports as broken
-/// instead of as "no fixture found".
+/// The spec is loaded and indexed once, on the first request. A spec that
+/// cannot be loaded or holds malformed JSON fails loudly: the spec was
+/// explicitly configured, so a broken spec reports as broken instead of as
+/// "no fixture found".
 class OpenApiFixtureSource implements HttpFixtureSource {
   /// The asset path of the OpenAPI JSON document.
   final String specPath;
@@ -25,8 +26,8 @@ class OpenApiFixtureSource implements HttpFixtureSource {
   /// The seam used to read the spec file.
   final FixtureAssetLoader assetLoader;
 
-  Map<String, dynamic>? _cachedSpec;
-  OpenApiSchemaSampler? _sampler;
+  // The in-flight or completed load, shared by concurrent requests.
+  Future<_OpenApiSpec>? _spec;
 
   OpenApiFixtureSource({
     required this.specPath,
@@ -35,38 +36,16 @@ class OpenApiFixtureSource implements HttpFixtureSource {
 
   @override
   Future<FixtureCollection?> resolve(HttpFixtureRequest request) async {
-    final method = request.method;
-    final spec = await _loadSpec();
-    final paths = spec['paths'];
-    if (paths is! Map) {
-      return null;
+    final pending = _spec ??= _loadSpec();
+    final _OpenApiSpec spec;
+    try {
+      spec = await pending;
+    } catch (_) {
+      // A failed load is not kept, so the next request tries again.
+      if (identical(_spec, pending)) _spec = null;
+      rethrow;
     }
-    for (final requestPath in _candidatePaths(spec, request.path)) {
-      // Concrete paths win over templated ones (e.g. /users/me over
-      // /users/{id}), regardless of their order in the spec.
-      for (final exactOnly in [true, false]) {
-        for (final entry in paths.entries) {
-          final template = entry.key.toString();
-          if (entry.value is! Map ||
-              template.contains('{') == exactOnly ||
-              !_templateMatches(template, requestPath)) {
-            continue;
-          }
-          final pathItem =
-              _deref(spec, (entry.value as Map).cast<String, dynamic>());
-          final operation = pathItem[method.toLowerCase()];
-          if (operation is Map) {
-            return _buildCollection(
-              spec,
-              operation.cast<String, dynamic>(),
-              method,
-              template,
-            );
-          }
-        }
-      }
-    }
-    return null;
+    return spec.collectionFor(request.method, request.path);
   }
 
   @override
@@ -75,11 +54,7 @@ class OpenApiFixtureSource implements HttpFixtureSource {
     return document.data;
   }
 
-  Future<Map<String, dynamic>> _loadSpec() async {
-    final cached = _cachedSpec;
-    if (cached != null) {
-      return cached;
-    }
+  Future<_OpenApiSpec> _loadSpec() async {
     final String content;
     try {
       content = await assetLoader.load(specPath);
@@ -90,64 +65,96 @@ class OpenApiFixtureSource implements HttpFixtureSource {
     if (decoded is! Map) {
       throw FormatException('OpenAPI spec "$specPath" is not a JSON object.');
     }
-    return _cachedSpec = decoded.cast<String, dynamic>();
+    return _OpenApiSpec(decoded.cast<String, dynamic>());
+  }
+}
+
+/// A loaded OpenAPI document, indexed once for request matching.
+///
+/// Request normalization (scheme, host, query) is owned by
+/// [HttpFixtureRequest.fromUri]; only the OpenAPI-specific parts — path
+/// templates and `servers` base paths — are handled here.
+class _OpenApiSpec {
+  _OpenApiSpec(Map<String, dynamic> document)
+      : _sampler = OpenApiSchemaSampler(document),
+        _paths = _indexPaths(document['paths']),
+        _basePaths = _serverBasePaths(document['servers']);
+
+  final OpenApiSchemaSampler _sampler;
+
+  // Concrete paths before templated ones, each group in spec order — so
+  // /users/me wins over /users/{id} wherever they sit in the spec.
+  final List<_PathEntry> _paths;
+
+  // The path component of each `servers` URL, without a trailing slash.
+  final List<String> _basePaths;
+
+  static final RegExp _exactStatus = RegExp(r'^\d{3}$');
+  static final RegExp _statusRange =
+      RegExp(r'^([1-5])XX$', caseSensitive: false);
+
+  static List<_PathEntry> _indexPaths(Object? paths) {
+    if (paths is! Map) return const [];
+    final entries = [
+      for (final entry in paths.entries)
+        if (entry.value is Map)
+          _PathEntry(
+            entry.key.toString(),
+            (entry.value as Map).cast<String, dynamic>(),
+          ),
+    ];
+    return [
+      ...entries.where((entry) => !entry.isTemplated),
+      ...entries.where((entry) => entry.isTemplated),
+    ];
   }
 
-  OpenApiSchemaSampler _samplerFor(Map<String, dynamic> spec) =>
-      _sampler ??= OpenApiSchemaSampler(spec);
+  static List<String> _serverBasePaths(Object? servers) {
+    if (servers is! List) return const [];
+    final basePaths = <String>[];
+    for (final server in servers) {
+      if (server is! Map) continue;
+      final url = server['url'];
+      if (url is! String) continue;
+      var base = Uri.tryParse(url)?.path ?? '';
+      if (base.endsWith('/')) {
+        base = base.substring(0, base.length - 1);
+      }
+      if (base.isNotEmpty) basePaths.add(base);
+    }
+    return basePaths;
+  }
 
-  /// The request paths to try: as given, plus with each `servers` base
-  /// path stripped.
+  /// The collection for the operation matching [method] and [requestPath],
+  /// or `null` when the spec documents none.
   ///
-  /// Request normalization (scheme, host, query) is owned by
-  /// [HttpFixtureRequest.fromUri]; only the OpenAPI-specific part — spec
-  /// `servers` base paths — is handled here.
-  List<String> _candidatePaths(Map<String, dynamic> spec, String rawPath) {
-    var path = rawPath;
-    if (!path.startsWith('/')) {
-      path = '/$path';
-    }
-    final candidates = <String>[path];
-    final servers = spec['servers'];
-    if (servers is List) {
-      for (final server in servers) {
-        if (server is! Map) continue;
-        final url = server['url'];
-        if (url is! String) continue;
-        var base = Uri.tryParse(url)?.path ?? '';
-        if (base.endsWith('/')) {
-          base = base.substring(0, base.length - 1);
-        }
-        if (base.isEmpty) continue;
-        if (path.startsWith('$base/')) {
-          candidates.add(path.substring(base.length));
+  /// The path is tried as given, then with each `servers` base path
+  /// stripped.
+  FixtureCollection? collectionFor(String method, String requestPath) {
+    final path = requestPath.startsWith('/') ? requestPath : '/$requestPath';
+    final candidates = [
+      path,
+      for (final base in _basePaths)
+        if (path.startsWith('$base/')) path.substring(base.length),
+    ];
+    for (final candidate in candidates) {
+      final segments = _splitPath(candidate);
+      for (final entry in _paths) {
+        if (!entry.matches(segments)) continue;
+        final operation = _deref(entry.item)[method.toLowerCase()];
+        if (operation is Map) {
+          return _buildCollection(
+            operation.cast<String, dynamic>(),
+            method,
+            entry.template,
+          );
         }
       }
     }
-    return candidates;
-  }
-
-  bool _templateMatches(String template, String path) {
-    List<String> segments(String p) =>
-        p.split('/').where((s) => s.isNotEmpty).toList();
-
-    final templateSegments = segments(template);
-    final pathSegments = segments(path);
-    if (templateSegments.length != pathSegments.length) {
-      return false;
-    }
-    for (var i = 0; i < templateSegments.length; i++) {
-      final t = templateSegments[i];
-      final isParam = t.startsWith('{') && t.endsWith('}');
-      if (!isParam && t != pathSegments[i]) {
-        return false;
-      }
-    }
-    return true;
+    return null;
   }
 
   FixtureCollection _buildCollection(
-    Map<String, dynamic> spec,
     Map<String, dynamic> operation,
     String method,
     String template,
@@ -164,9 +171,8 @@ class OpenApiFixtureSource implements HttpFixtureSource {
       for (final entry in responses.entries) {
         final code = _statusCodeFor(entry.key.toString());
         if (code == null || entry.value is! Map) continue;
-        final response =
-            _deref(spec, (entry.value as Map).cast<String, dynamic>());
-        drafts.addAll(_documentsFor(spec, code, response));
+        final response = _deref((entry.value as Map).cast<String, dynamic>());
+        drafts.addAll(_documentsFor(code, response));
       }
     }
     _uniquifyIdentifiers(drafts);
@@ -183,10 +189,10 @@ class OpenApiFixtureSource implements HttpFixtureSource {
   /// Numeric keys as-is, `2XX`-style ranges as their first code, and
   /// `default` (conventionally the catch-all error) as 500.
   int? _statusCodeFor(String key) {
-    if (RegExp(r'^\d{3}$').hasMatch(key)) {
+    if (_exactStatus.hasMatch(key)) {
       return int.parse(key);
     }
-    final range = RegExp(r'^([1-5])XX$', caseSensitive: false).firstMatch(key);
+    final range = _statusRange.firstMatch(key);
     if (range != null) {
       return int.parse(range.group(1)!) * 100;
     }
@@ -198,11 +204,7 @@ class OpenApiFixtureSource implements HttpFixtureSource {
 
   /// One document per named example, or a single document from the inline
   /// example, the schema example, or a schema-generated sample.
-  List<_DocumentDraft> _documentsFor(
-    Map<String, dynamic> spec,
-    int code,
-    Map<String, dynamic> response,
-  ) {
+  List<_DocumentDraft> _documentsFor(int code, Map<String, dynamic> response) {
     final responseDescription = (response['description'] as String?)?.trim();
     final hasDescription =
         responseDescription != null && responseDescription.isNotEmpty;
@@ -218,7 +220,7 @@ class OpenApiFixtureSource implements HttpFixtureSource {
           data: data,
         );
 
-    final mediaType = _jsonContent(spec, response['content']);
+    final mediaType = _jsonContent(response['content']);
     if (mediaType == null) {
       // No body documented (e.g. 204) — still a selectable outcome.
       return [draft(fallbackIdentifier, null)];
@@ -229,8 +231,7 @@ class OpenApiFixtureSource implements HttpFixtureSource {
       final drafts = <_DocumentDraft>[];
       for (final entry in namedExamples.entries) {
         if (entry.value is! Map) continue;
-        final example =
-            _deref(spec, (entry.value as Map).cast<String, dynamic>());
+        final example = _deref((entry.value as Map).cast<String, dynamic>());
         final summary = (example['summary'] as String?)?.trim();
         drafts.add(draft(
           (summary != null && summary.isNotEmpty)
@@ -248,16 +249,12 @@ class OpenApiFixtureSource implements HttpFixtureSource {
       return [draft(fallbackIdentifier, mediaType['example'])];
     }
 
-    final sample = _samplerFor(spec).sample(mediaType['schema']);
-    return [draft(fallbackIdentifier, sample)];
+    return [draft(fallbackIdentifier, _sampler.sample(mediaType['schema']))];
   }
 
   /// Picks the JSON media type from a response's `content` map, falling
   /// back to the first entry.
-  Map<String, dynamic>? _jsonContent(
-    Map<String, dynamic> spec,
-    Object? content,
-  ) {
+  Map<String, dynamic>? _jsonContent(Object? content) {
     if (content is! Map || content.isEmpty) {
       return null;
     }
@@ -274,15 +271,12 @@ class OpenApiFixtureSource implements HttpFixtureSource {
     if (value is! Map) {
       return null;
     }
-    return _deref(spec, value.cast<String, dynamic>());
+    return _deref(value.cast<String, dynamic>());
   }
 
   /// Follows document-local `$ref`s on [node] until a concrete object is
   /// reached.
-  Map<String, dynamic> _deref(
-    Map<String, dynamic> spec,
-    Map<String, dynamic> node,
-  ) {
+  Map<String, dynamic> _deref(Map<String, dynamic> node) {
     var current = node;
     final seen = <String>{};
     while (true) {
@@ -290,7 +284,7 @@ class OpenApiFixtureSource implements HttpFixtureSource {
       if (ref is! String || !seen.add(ref)) {
         return current;
       }
-      final resolved = _samplerFor(spec).resolvePointer(ref);
+      final resolved = _sampler.resolvePointer(ref);
       if (resolved is! Map) {
         return current;
       }
@@ -318,6 +312,40 @@ class OpenApiFixtureSource implements HttpFixtureSource {
   }
 }
 
+List<String> _splitPath(String path) =>
+    path.split('/').where((segment) => segment.isNotEmpty).toList();
+
+/// One entry of the spec's `paths`, with its template split once.
+class _PathEntry {
+  _PathEntry(this.template, this.item) : _segments = _splitPath(template);
+
+  /// The path as written in the spec, e.g. `/users/{id}`.
+  final String template;
+
+  /// The path item object (possibly a `$ref`).
+  final Map<String, dynamic> item;
+
+  final List<String> _segments;
+
+  bool get isTemplated => template.contains('{');
+
+  /// Whether a request path with these [segments] matches this template:
+  /// same length, and every non-`{param}` segment equal.
+  bool matches(List<String> segments) {
+    if (_segments.length != segments.length) {
+      return false;
+    }
+    for (var i = 0; i < _segments.length; i++) {
+      final segment = _segments[i];
+      final isParam = segment.startsWith('{') && segment.endsWith('}');
+      if (!isParam && segment != segments[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
+
 /// A document under construction, keeping the response's status [code] bound
 /// to its content so default marking cannot drift to another document.
 class _DocumentDraft {
@@ -337,6 +365,7 @@ class _DocumentDraft {
         identifier: identifier,
         description: description,
         defaultOption: defaultOption,
+        statusCode: code,
         data: data,
       );
 }
