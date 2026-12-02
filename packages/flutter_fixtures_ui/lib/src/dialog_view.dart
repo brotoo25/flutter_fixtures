@@ -1,3 +1,6 @@
+// The replacement, package:material_ui, needs Flutter 3.47; this package
+// still supports older SDKs.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_fixtures_core/flutter_fixtures_core.dart';
 
