@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter_fixtures_core/flutter_fixtures_core.dart';
 
 import 'recording_session.dart';
@@ -54,8 +56,8 @@ class SessionReplay {
 
   /// For each interaction in [session] (by index), the 1-based order in
   /// which it was served since the last (re)start, or `null` if it has not
-  /// been served yet.
-  List<int?> get serveOrder => List.unmodifiable(_serveOrder);
+  /// been served yet. A read-only live view: it reflects later serves.
+  late final List<int?> serveOrder = UnmodifiableListView(_serveOrder);
 
   /// Returns the next recorded response for this request, or `null` if the
   /// session holds no recording for it — including when the key's

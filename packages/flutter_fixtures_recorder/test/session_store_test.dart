@@ -158,6 +158,63 @@ void main() {
       expect(store.load('bad'), throwsFormatException);
     });
 
+    test('listing reads the summary without parsing recorded traffic',
+        () async {
+      await store.save(session('s1'));
+      // Keep the head save() wrote, break everything after it: listing
+      // still answers, because it never reads that far.
+      final file = File('${dir.path}/s1.json');
+      final content = await file.readAsString();
+      final head = content.substring(0, content.indexOf('"interactions"'));
+      await file.writeAsString('$head"interactions":[{broken');
+
+      final summary = (await store.list()).single;
+
+      expect(summary.id, 's1');
+      expect(summary.name, 'Session s1');
+      expect(summary.recordedAt, DateTime(2026, 8, 28));
+      expect(summary.interactionCount, 1);
+    });
+
+    test('lists a session file written without interactionCount', () async {
+      final legacy = session('old').toJson()..remove('interactionCount');
+      await dir.create(recursive: true);
+      await File('${dir.path}/old.json').writeAsString(jsonEncode(legacy));
+
+      final summary = (await store.list()).single;
+
+      expect(summary.id, 'old');
+      expect(summary.interactionCount, 1);
+    });
+
+    test('a name that looks like the interactions key lists correctly',
+        () async {
+      const name = 'odd ,"interactions":[ name';
+      await store.save(RecordingSession(
+        id: 'odd',
+        name: name,
+        recordedAt: DateTime(2026, 8, 28),
+        interactions: session('x').interactions,
+      ));
+
+      expect((await store.list()).single.name, name);
+    });
+
+    test('a summary longer than the head that is read still lists', () async {
+      final name = 'n' * 10000;
+      await store.save(RecordingSession(
+        id: 'long',
+        name: name,
+        recordedAt: DateTime(2026, 8, 28),
+        interactions: session('x').interactions,
+      ));
+
+      final summary = (await store.list()).single;
+
+      expect(summary.name, name);
+      expect(summary.interactionCount, 1);
+    });
+
     test('sessionStoreForDirectory returns a working file store', () async {
       final store = sessionStoreForDirectory(() async => '${dir.path}/factory');
       expect(store, isA<FileRecordingSessionStore>());

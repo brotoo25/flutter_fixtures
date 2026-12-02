@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_fixtures_core/flutter_fixtures_core.dart';
 
@@ -30,10 +32,11 @@ enum RecorderMode {
 /// traffic side by side.
 ///
 /// The recorder is a [ChangeNotifier]: it notifies on every mode change, on
-/// every captured interaction, and on every replayed one, so any widget can
+/// every captured interaction, and after replayed ones, so any widget can
 /// observe it (the built-in toolbar is nothing more than a listener on this
 /// class). The stop-recording notification fires once the session is saved,
-/// so a listener that lists sessions on idle sees the new one.
+/// so a listener that lists sessions on idle sees the new one. Replay hits
+/// notify in a microtask rather than inside [decide] — see there.
 ///
 /// Mode transitions: recording can only start from [RecorderMode.idle];
 /// replaying can start from idle or replaying (starting a replay while one
@@ -49,6 +52,8 @@ class FixtureRecorder extends ChangeNotifier implements TrafficRecorder {
   final List<RecordedInteraction> _buffer = [];
   String? _pendingName;
   SessionReplay? _replay;
+  bool _replayNotificationPending = false;
+  bool _disposed = false;
 
   FixtureRecorder({required RecordingSessionStore store, this.keyOf})
       : _store = store;
@@ -199,7 +204,12 @@ class FixtureRecorder extends ChangeNotifier implements TrafficRecorder {
   /// [ReplayDecision] into their native transport and nothing else.
   ///
   /// A replayed hit advances the session's progress ([replayedCount],
-  /// [replayServeOrder]) and notifies listeners; misses do not.
+  /// [replayServeOrder]) immediately and notifies listeners in a microtask;
+  /// misses do not notify. The notification is deferred because a
+  /// call/return adapter reaches this method synchronously — a database
+  /// query started from `initState` runs it in the middle of a widget
+  /// build, where a listener may not call `setState`. Hits decided in the
+  /// same turn share one notification.
   @override
   ReplayDecision decide(
     RecordedRequest Function() request, {
@@ -210,7 +220,7 @@ class FixtureRecorder extends ChangeNotifier implements TrafficRecorder {
     final resolved = request();
     final interaction = replay.next(resolved);
     if (interaction != null) {
-      notifyListeners();
+      _notifyReplayProgress();
       return Replayed(interaction);
     }
     if (onMiss == ReplayMissBehavior.reject) {
@@ -240,6 +250,21 @@ class FixtureRecorder extends ChangeNotifier implements TrafficRecorder {
 
   /// Deletes a saved session.
   Future<void> deleteSession(String id) => _store.delete(id);
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  void _notifyReplayProgress() {
+    if (_replayNotificationPending) return;
+    _replayNotificationPending = true;
+    scheduleMicrotask(() {
+      _replayNotificationPending = false;
+      if (!_disposed) notifyListeners();
+    });
+  }
 
   void _requireNotRecording(String action) {
     if (isRecording) {

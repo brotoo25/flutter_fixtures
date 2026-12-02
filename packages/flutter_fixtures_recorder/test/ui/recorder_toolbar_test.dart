@@ -172,6 +172,53 @@ void main() {
     final decision = recorder.decide(request);
     expect((decision as Replayed).interaction.response, 'first');
   });
+
+  testWidgets('a replay hit decided while widgets are building is safe',
+      (tester) async {
+    // A repository call made from initState reaches decide() synchronously,
+    // in the middle of the build phase, while the toolbar listens from
+    // another part of the tree.
+    recorder.startReplayOf(RecordingSession(
+      id: 'seq',
+      name: 'Sequence',
+      recordedAt: DateTime(2026, 8, 28),
+      interactions: [interaction()],
+    ));
+    Widget page({required bool loading}) => MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: RecorderToolbar(recorder: recorder),
+            body: loading
+                ? _DecidesInInitState(recorder)
+                : const SizedBox.shrink(),
+          ),
+        );
+    await tester.pumpWidget(page(loading: false));
+
+    await tester.pumpWidget(page(loading: true));
+
+    expect(tester.takeException(), isNull);
+    expect(recorder.replayedCount, 1);
+  });
+}
+
+class _DecidesInInitState extends StatefulWidget {
+  const _DecidesInInitState(this.recorder);
+
+  final FixtureRecorder recorder;
+
+  @override
+  State<_DecidesInInitState> createState() => _DecidesInInitStateState();
+}
+
+class _DecidesInInitStateState extends State<_DecidesInInitState> {
+  @override
+  void initState() {
+    super.initState();
+    widget.recorder.decide(() => interaction().request);
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 class _FailingStore extends MemoryRecordingSessionStore {

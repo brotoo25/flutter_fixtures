@@ -87,14 +87,44 @@ class FileRecordingSessionStore implements RecordingSessionStore {
         .where((entry) => entry is File && entry.path.endsWith('.json'))
         .cast<File>()
         .toList();
-    // Each file is parsed in full (there is no cheaper way to read its
-    // metadata), but only the summary is retained; files load concurrently.
-    final summaries = await Future.wait(files.map((file) async {
-      final json = _decode(await file.readAsString(), file.path);
-      return RecordingSession.fromJson(json).toSummary();
-    }));
+    final summaries = await Future.wait(files.map(_summaryOf));
     summaries.sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
     return summaries;
+  }
+
+  // How much of a session file is read to find its summary fields.
+  static const int _headLength = 4096;
+
+  // What separates the summary fields from the recorded traffic in a file
+  // written by [save]. Inside a JSON string every quote is escaped, so this
+  // text can only be the real key.
+  static const String _interactionsKey = ',"interactions":[';
+
+  /// The summary of a session file, from its first bytes when possible.
+  ///
+  /// [save] writes the summary fields ahead of the recorded traffic, so
+  /// listing reads only the head of each file. A file that does not start
+  /// that way — written by an older version, or by hand — is parsed in
+  /// full instead.
+  Future<RecordingSessionSummary> _summaryOf(File file) async {
+    final head = utf8.decode(
+      await file.openRead(0, _headLength).expand((chunk) => chunk).toList(),
+      allowMalformed: true,
+    );
+    final end = head.indexOf(_interactionsKey);
+    if (end > 0) {
+      try {
+        final fields = jsonDecode('${head.substring(0, end)}}');
+        if (fields is Map<String, dynamic>) {
+          final summary = RecordingSessionSummary.tryFromJson(fields);
+          if (summary != null) return summary;
+        }
+      } on FormatException {
+        // Not the layout save() writes; read the whole file below.
+      }
+    }
+    final json = _decode(await file.readAsString(), file.path);
+    return RecordingSession.fromJson(json).toSummary();
   }
 
   @override
