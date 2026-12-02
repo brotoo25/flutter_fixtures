@@ -31,7 +31,7 @@ flutter pub add flutter_fixtures
 
 ```dart
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_fixtures/flutter_fixtures.dart';
 
 // The dialog needs a context. Hand this key to MaterialApp(navigatorKey: ...).
@@ -206,9 +206,9 @@ Pick only what you need:
 dependencies:
   flutter_fixtures_core: ^0.4.0     # always
   flutter_fixtures_dio: ^0.4.0      # HTTP via Dio
-  flutter_fixtures_ui: ^0.4.0       # the pick dialog
+  flutter_fixtures_ui: ^0.5.0       # the pick dialog
   flutter_fixtures_sqflite: ^0.4.0  # SQLite
-  flutter_fixtures_recorder: ^0.4.0 # record & replay
+  flutter_fixtures_recorder: ^0.5.0 # record & replay
 ```
 
 To support another data source, depend on core alone: every domain shares one `FixtureSource<TRequest>` seam, file-backed sources reuse `FixtureFileSource` with their own naming convention, and a `FixturePipeline` drives it. The [core package](https://pub.dev/packages/flutter_fixtures_core) walks through a custom source, and a custom selector UI is one method:

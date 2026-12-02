@@ -28,10 +28,20 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flutter_fixtures_ui: ^0.4.0
+  flutter_fixtures_ui: ^0.5.0
   flutter_fixtures_dio: ^0.4.0
   flutter_fixtures_core: ^0.4.0
 ```
+
+Requires Flutter 3.44 or later. The dialog is built with
+[`material_ui`](https://pub.dev/packages/material_ui) and works whichever
+Material library your app uses:
+
+- **App built on `package:material_ui`**: the dialog uses your theme and
+  localizations.
+- **App still on `package:flutter/material.dart`**: the dialog cannot see
+  your theme, so it uses the default Material theme, following the platform
+  brightness, with English labels.
 
 ## 🎨 Dialog Features
 

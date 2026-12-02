@@ -17,10 +17,10 @@ RecordingSessionStore sessionStoreForDirectory(
 /// or a custom [RecordingSessionStore].
 class FileRecordingSessionStore implements RecordingSessionStore {
   static Never _unsupported() => throw UnsupportedError(
-        'FileRecordingSessionStore is not supported on web. Use '
-        'sessionStoreForDirectory (memory fallback), '
-        'MemoryRecordingSessionStore, or a custom RecordingSessionStore.',
-      );
+    'FileRecordingSessionStore is not supported on web. Use '
+    'sessionStoreForDirectory (memory fallback), '
+    'MemoryRecordingSessionStore, or a custom RecordingSessionStore.',
+  );
 
   FileRecordingSessionStore(String directoryPath) {
     _unsupported();

@@ -26,9 +26,16 @@ package ships its own implementation of the capture/replay side:
 
 ```yaml
 dependencies:
-  flutter_fixtures_recorder: ^0.4.0  # the engine + UI tools
+  flutter_fixtures_recorder: ^0.5.0  # the engine + UI tools
   flutter_fixtures_dio: ^0.4.0       # ships RecorderInterceptor
 ```
+
+Requires Flutter 3.44 or later. The toolbar, save dialog and sessions sheet
+are built with [`material_ui`](https://pub.dev/packages/material_ui) and work
+whichever Material library your app uses. In an app still on
+`package:flutter/material.dart` they cannot see your theme, so they use the
+default Material theme, and messages such as "Saved" appear in a small notice
+at the bottom of the screen instead of a snackbar.
 
 Create one recorder, hand it to the adapters for the sources you use, and
 drop the toolbar somewhere in your debug/demo UI:

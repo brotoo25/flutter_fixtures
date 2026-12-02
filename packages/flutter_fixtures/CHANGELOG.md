@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+* **BREAKING**: requires Flutter 3.44 (Dart 3.12).
+
+* Update to `flutter_fixtures_ui` 0.5.0: the dialog is built with
+  `package:material_ui` and works in apps built on either Material library.
+  See its changelog.
+
 ## 0.4.0
 
 * Update to `flutter_fixtures_core`, `flutter_fixtures_dio`, and

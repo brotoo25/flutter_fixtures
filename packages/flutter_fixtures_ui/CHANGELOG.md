@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0
+
+* **BREAKING**: requires Flutter 3.44 (Dart 3.12). The dialog is now built
+  with `package:material_ui`, the replacement for
+  `package:flutter/material.dart`, which Flutter 3.50 deprecates.
+
+* The dialog works in apps built on either Material library. In an app built
+  on `material_ui` it uses the app's theme and localizations. In an app still
+  on `package:flutter/material.dart` it cannot see them, so it uses the
+  default Material theme, following the platform brightness, and English
+  labels.
+
 ## 0.4.0
 
 * **BREAKING**: requires Flutter 3.35 (Dart 3.9). The dialog uses

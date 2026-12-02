@@ -1,9 +1,7 @@
-// The replacement, package:material_ui, needs Flutter 3.47; this package
-// still supports older SDKs.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../fixture_recorder.dart';
+import 'host_scope.dart';
 import 'save_recording_dialog.dart';
 import 'session_list_sheet.dart';
 
@@ -28,48 +26,59 @@ class RecorderToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: recorder,
-      builder: (context, _) {
-        final theme = Theme.of(context);
-        return Material(
-          color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _statusIcon(theme),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    _statusLabel(),
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium,
+    return HostScope(
+      child: ListenableBuilder(
+        listenable: recorder,
+        builder: (context, _) {
+          final theme = Theme.of(context);
+          return Material(
+            color: theme.colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _statusIcon(theme),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      _statusLabel(),
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 4),
-                ..._actions(context),
-              ],
+                  const SizedBox(width: 4),
+                  ..._actions(context),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
   Widget _statusIcon(ThemeData theme) {
     switch (recorder.mode) {
       case RecorderMode.idle:
-        return Icon(Icons.radio_button_unchecked,
-            size: 18, color: theme.colorScheme.outline);
+        return Icon(
+          Icons.radio_button_unchecked,
+          size: 18,
+          color: theme.colorScheme.outline,
+        );
       case RecorderMode.recording:
-        return const Icon(Icons.fiber_manual_record,
-            size: 18, color: Colors.red);
+        return const Icon(
+          Icons.fiber_manual_record,
+          size: 18,
+          color: Colors.red,
+        );
       case RecorderMode.replaying:
-        return Icon(Icons.play_circle,
-            size: 18, color: theme.colorScheme.primary);
+        return Icon(
+          Icons.play_circle,
+          size: 18,
+          color: theme.colorScheme.primary,
+        );
     }
   }
 

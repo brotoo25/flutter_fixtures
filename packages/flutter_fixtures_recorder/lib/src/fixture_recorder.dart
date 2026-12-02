@@ -55,8 +55,7 @@ class FixtureRecorder extends ChangeNotifier implements TrafficRecorder {
   bool _replayNotificationPending = false;
   bool _disposed = false;
 
-  FixtureRecorder({required RecordingSessionStore store, this.keyOf})
-      : _store = store;
+  FixtureRecorder({required this._store, this.keyOf});
 
   /// The current mode.
   RecorderMode get mode => _mode;
@@ -90,7 +89,8 @@ class FixtureRecorder extends ChangeNotifier implements TrafficRecorder {
   void startRecording({String? name}) {
     if (_mode != RecorderMode.idle) {
       throw StateError(
-          'Cannot start recording while ${_mode.name}. Stop it first.');
+        'Cannot start recording while ${_mode.name}. Stop it first.',
+      );
     }
     _pendingName = _normalizeName(name);
     _buffer.clear();
@@ -129,7 +129,8 @@ class FixtureRecorder extends ChangeNotifier implements TrafficRecorder {
       final recordedAt = DateTime.now();
       final session = RecordingSession(
         id: recordedAt.millisecondsSinceEpoch.toString(),
-        name: _normalizeName(name) ??
+        name:
+            _normalizeName(name) ??
             pendingName ??
             'Session ${_formatTimestamp(recordedAt)}',
         recordedAt: recordedAt,
@@ -269,7 +270,8 @@ class FixtureRecorder extends ChangeNotifier implements TrafficRecorder {
   void _requireNotRecording(String action) {
     if (isRecording) {
       throw StateError(
-          'Cannot $action while recording. Stop the recording first.');
+        'Cannot $action while recording. Stop the recording first.',
+      );
     }
   }
 

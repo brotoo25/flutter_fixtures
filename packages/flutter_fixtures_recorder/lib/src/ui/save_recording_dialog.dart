@@ -1,10 +1,8 @@
-// The replacement, package:material_ui, needs Flutter 3.47; this package
-// still supports older SDKs.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../fixture_recorder.dart';
 import '../recording_session.dart';
+import 'host_scope.dart';
 
 /// Stops the recorder's recording the way the built-in toolbar does.
 ///
@@ -14,6 +12,11 @@ import '../recording_session.dart';
 /// running. Saves are confirmed with a snackbar naming the session; a save
 /// the store rejects is reported in a snackbar too, and the recording stays
 /// in place so the user can retry or discard it.
+///
+/// The messages are snackbars in an app built on `package:material_ui`. In
+/// an app still on `package:flutter/material.dart` there is no
+/// `ScaffoldMessenger` this package can reach, so they appear in a small
+/// notice at the bottom of the screen.
 ///
 /// Returns the saved session, or `null` when nothing was saved. Custom
 /// control surfaces can call this directly instead of rebuilding the flow:
@@ -33,13 +36,11 @@ Future<RecordingSession?> stopRecordingWithPrompt(
   if (recorder.recordedCount == 0) {
     await recorder.stopRecording();
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nothing recorded.')),
-      );
+      showHostNotice(context, 'Nothing recorded.');
     }
     return null;
   }
-  final choice = await showDialog<_StopChoice>(
+  final choice = await showHostDialog<_StopChoice>(
     context: context,
     builder: (context) => const _SaveRecordingDialog(),
   );
@@ -55,16 +56,12 @@ Future<RecordingSession?> stopRecordingWithPrompt(
   } catch (e) {
     // The recorder kept the recording; tell the user and let them retry.
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save the recording: $e')),
-      );
+      showHostNotice(context, 'Could not save the recording: $e');
     }
     return null;
   }
   if (session != null && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Saved "${session.name}".')),
-    );
+    showHostNotice(context, 'Saved "${session.name}".');
   }
   return session;
 }
@@ -74,9 +71,7 @@ class _StopChoice {
   final bool discard;
 
   const _StopChoice.save(this.name) : discard = false;
-  const _StopChoice.discard()
-      : name = null,
-        discard = true;
+  const _StopChoice.discard() : name = null, discard = true;
 }
 
 class _SaveRecordingDialog extends StatefulWidget {

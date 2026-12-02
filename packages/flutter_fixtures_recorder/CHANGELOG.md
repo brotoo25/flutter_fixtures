@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0
+
+* **BREAKING**: requires Flutter 3.44 (Dart 3.12). The toolbar, the save
+  dialog and the sessions sheet are now built with `package:material_ui`, the
+  replacement for `package:flutter/material.dart`, which Flutter 3.50
+  deprecates.
+
+* The UI works in apps built on either Material library. In an app built on
+  `material_ui` it uses the app's theme and localizations, and
+  `stopRecordingWithPrompt` reports through the app's `ScaffoldMessenger` as
+  before. In an app still on `package:flutter/material.dart` it cannot see
+  those, so it uses the default Material theme, following the platform
+  brightness, and shows its messages in a small notice at the bottom of the
+  screen instead of a snackbar.
+
 ## 0.4.0
 
 * Fix: a replay hit decided while widgets were building — a database query
