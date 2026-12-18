@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.2
+
+* Support optional HTTP response `headers` on fixture documents and share
+  origin stamps between Dio and package:http through `HttpFixtureHeaders`.
+  OpenAPI fixtures keep their selected response content type.
+* Share `recordedHttpBodyBytes` across HTTP adapters to restore response
+  bytes while honoring edits to saved sessions.
+* Add `ForwardToSource.shouldCapture` so streaming adapters can skip
+  collecting bytes when a recorder does not need the response.
+* Add an optional `Replayed.release` callback for failed uploads.
+
 ## 0.4.1
 
 * `TrafficRecorder.run` accepts an optional `encode` callback for typed

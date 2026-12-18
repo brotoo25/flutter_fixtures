@@ -18,7 +18,9 @@ either inline (`data`) or an external file reference (`dataPath`) — never
 both; the constructor enforces this. For HTTP fixtures the typed
 `statusCode` field carries the response status: set explicitly (`status`
 in the wire format), or read from a 3-digit code at the start of the
-description.
+description. Optional `headers` provide string-valued HTTP response
+headers. `HttpFixtureHeaders` owns the reserved origin stamps for both
+HTTP adapters.
 
 ## Fixture Outcome
 
@@ -33,7 +35,8 @@ A request the pipeline could not serve (`FixtureMiss`): not found, empty,
 or cancelled. A miss is both an outcome and an `Exception` carrying its
 own message, so an adapter that fails on a miss throws (or wraps) the
 outcome itself and consumers branch on the case — `FixtureCancelled` —
-never on message text. The Dio adapter rejects with the miss as the
+never on message text. `FixtureHttpClient` throws the miss directly.
+The Dio adapter rejects with the miss as the
 `DioException.error`; the sqflite adapter degrades not-found and empty to
 the operation's default and throws only on cancel.
 
@@ -119,7 +122,7 @@ The HTTP Fixture Source for OpenAPI 3.x JSON documents
 spec's `paths` (templates and server base paths included). The operation's
 summary names the collection; each response — status, description, and
 payload examples (or a schema-generated sample) — becomes a Fixture
-Document.
+Document. Its headers preserve the selected media type.
 
 ## Schema Sampler
 
@@ -178,6 +181,7 @@ interaction). Both take builder functions the recorder invokes only when
 its mode requires them, so idle traffic builds nothing and encodes
 nothing. Transport packages implement capture and replay against this
 contract only (`RecorderInterceptor` in flutter_fixtures_dio,
+`RecorderHttpClient` in flutter_fixtures_http,
 `RecorderDatabaseAdapter` in flutter_fixtures_sqflite), so they never
 depend on the recorder engine. All heavy lifting sits behind the seam in
 the **Fixture Recorder**.
@@ -188,8 +192,14 @@ replay, throw a rejection, run live then record) is owned once by
 `TrafficRecorder.run`. By default, the recorder decides whether to capture
 when the live call returns. Hive CE opts into `preflight: true` so core
 checks `ForwardToSource.capture` at dispatch and describes recorded
-arguments before a write can commit. Transports that split request and
-response stages (Dio) render the decision by hand. Source names (`RecordedSources.http`,
+arguments before a write can commit. Transports with separate response stages
+(Dio interceptors and package:http streams) render the decision by hand.
+A streaming adapter checks `ForwardToSource.shouldCapture()` before
+collecting bytes and before recording the completed stream. The recorder
+ties this decision to a single recording so idle traffic passes through
+and late responses cannot enter a later session. If an upload fails before
+a replay hit can be delivered, the adapter calls `Replayed.release` when
+available to return the hit for a retry. Source names (`RecordedSources.http`,
 `RecordedSources.sqlite`, `RecordedSources.hiveCe`) are core's constants,
 so every adapter's sessions agree on them.
 
@@ -242,8 +252,14 @@ or `HiveRequest.recordingTarget`. Custom sources own their rendering.
 One captured request/response pair (`RecordedInteraction`): a Recorded
 Request plus the response and capture time. The response is opaque to the
 recorder — it is whatever the capturing adapter needs to reconstruct its
-native response later, and the adapter that wrote it is the one that reads
-it back. The round-trip contract: when sessions are persisted, a response
+native response later. The two HTTP adapters share `statusCode`, list-valued
+`headers` and decoded `body`. The optional `bodyEncoding` marker distinguishes
+JSON, text, bytes and empty HTTP bodies. An unmarked null represents an
+absent Dio response body. Both adapters use `recordedHttpBodyBytes` to restore
+the original formatting from `bodyBase64` while the decoded body matches.
+Dio records `dioResponseType` to distinguish transformed responses from
+original HTTP streams and preserve decoded fixture values on same-mode replay.
+The round-trip contract: when sessions are persisted, a response
 must survive a JSON encode/decode cycle; a persistent Session Store
 refuses anything else loudly at save time.
 
@@ -275,6 +291,11 @@ hits, in a microtask, so an adapter may be called while widgets are
 building) — nothing outside the engine re-derives keys or cursors.
 
 ## Response Origin
+
+For package:http, `HttpResponseOrigin.of` accepts either a streamed or
+buffered response and returns `HttpFixtureOrigin`, `HttpReplayOrigin` or
+`HttpLiveOrigin`. A replay stamp takes precedence over a captured fixture
+stamp. A strict replay miss throws `HttpReplayMiss`.
 
 Where a Dio response came from (`ResponseOrigin`, flutter_fixtures_dio),
 stamped by the package's interceptors and read once through

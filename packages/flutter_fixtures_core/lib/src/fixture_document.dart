@@ -21,6 +21,9 @@ class FixtureDocument {
   /// (`"200 Success"`). `null` when neither is present.
   final int? statusCode;
 
+  /// Optional HTTP response headers, one string value per name.
+  final Map<String, String> headers;
+
   /// Whether this is the default option in the collection
   final bool? defaultOption;
 
@@ -35,6 +38,7 @@ class FixtureDocument {
     required this.description,
     required this.defaultOption,
     int? statusCode,
+    this.headers = const {},
     this.data,
     String? dataPath,
   })  : statusCode = statusCode ?? _statusCodeIn(description),
@@ -50,11 +54,21 @@ class FixtureDocument {
 
   /// Creates a document from its fixture-file JSON representation.
   factory FixtureDocument.fromJson(Map<String, dynamic> json) {
+    final headers = json['headers'] ?? const {};
+    if (headers is! Map ||
+        headers.entries
+            .any((entry) => entry.key is! String || entry.value is! String)) {
+      throw FormatException(
+        'Fixture document "${json['identifier']}" needs a "headers" object '
+        'with string names and values.',
+      );
+    }
     return FixtureDocument(
       identifier: json['identifier'] as String,
       description: json['description'] as String,
       defaultOption: json['default'] as bool? ?? false,
       statusCode: json['status'] as int?,
+      headers: Map<String, String>.from(headers),
       data: json['data'],
       dataPath: json['dataPath'] as String?,
     );

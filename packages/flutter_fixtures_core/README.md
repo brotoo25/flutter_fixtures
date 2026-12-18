@@ -55,7 +55,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flutter_fixtures_core: ^0.4.1
+  flutter_fixtures_core: ^0.4.2
 ```
 
 ## 🛠️ Creating Custom Fixture Providers
@@ -197,6 +197,7 @@ This interface is implemented by UI packages to provide user-driven fixture sele
 This package provides the foundation for:
 
 - **[flutter_fixtures_dio](https://pub.dev/packages/flutter_fixtures_dio)**: Dio HTTP client implementation
+- **[flutter_fixtures_http](https://github.com/brotoo25/flutter_fixtures/tree/main/packages/flutter_fixtures_http)**: Fixture and recording clients for package:http
 - **[flutter_fixtures_hive_ce](https://github.com/brotoo25/flutter_fixtures/tree/main/packages/flutter_fixtures_hive_ce)**: Typed Hive Community Edition boxes
 - **[flutter_fixtures_ui](https://pub.dev/packages/flutter_fixtures_ui)**: UI components for fixture selection
 - **[flutter_fixtures](https://pub.dev/packages/flutter_fixtures)**: Starter bundle of core, Dio and the dialog

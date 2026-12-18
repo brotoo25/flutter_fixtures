@@ -49,6 +49,8 @@ class FixtureRecorder extends ChangeNotifier implements TrafficRecorder {
   final RequestKeyBuilder? keyOf;
 
   RecorderMode _mode = RecorderMode.idle;
+  static final _passThrough = ForwardToSource(capture: false);
+  int _recordingId = 0;
   final List<RecordedInteraction> _buffer = [];
   String? _pendingName;
   SessionReplay? _replay;
@@ -93,6 +95,7 @@ class FixtureRecorder extends ChangeNotifier implements TrafficRecorder {
       );
     }
     _pendingName = _normalizeName(name);
+    _recordingId++;
     _buffer.clear();
     _mode = RecorderMode.recording;
     notifyListeners();
@@ -217,12 +220,24 @@ class FixtureRecorder extends ChangeNotifier implements TrafficRecorder {
     ReplayMissBehavior onMiss = ReplayMissBehavior.forward,
   }) {
     final replay = _replay;
-    if (replay == null) return ForwardToSource(capture: isRecording);
+    if (replay == null) {
+      if (!isRecording) return _passThrough;
+      final id = _recordingId;
+      return ForwardToSource(
+        capture: true,
+        shouldCapture: () => !_disposed && isRecording && _recordingId == id,
+      );
+    }
     final resolved = request();
-    final interaction = replay.next(resolved);
-    if (interaction != null) {
+    final hit = replay.take(
+      resolved,
+      onRelease: () {
+        if (_replay == replay) _notifyReplayProgress();
+      },
+    );
+    if (hit != null) {
       _notifyReplayProgress();
-      return Replayed(interaction);
+      return hit;
     }
     if (onMiss == ReplayMissBehavior.reject) {
       return RejectRequest(
@@ -230,7 +245,7 @@ class FixtureRecorder extends ChangeNotifier implements TrafficRecorder {
         'in session "${replay.session.name}".',
       );
     }
-    return ForwardToSource(capture: false);
+    return _passThrough;
   }
 
   /// Rewinds the active replay to the beginning of its session.

@@ -10,6 +10,7 @@ export 'src/fixture_collection.dart';
 export 'src/http_file_fixture_source.dart';
 export 'src/http_fixture_source.dart';
 export 'src/openapi_fixture_source.dart';
+export 'src/recorded_http_body.dart';
 export 'src/recorded_interaction.dart';
 export 'src/recorded_request.dart';
 export 'src/replay_decision.dart';

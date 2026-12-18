@@ -3,6 +3,8 @@ import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_fixtures/flutter_fixtures.dart';
 
+import 'http_example.dart';
+
 class BasicExamplePage extends StatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
 
@@ -196,6 +198,17 @@ class _BasicExamplePageState extends State<BasicExamplePage> {
                 onPressed: _makeRequest,
                 icon: const Icon(Icons.http),
                 label: const Text('Make Request'),
+              ),
+            ),
+            Center(
+              child: TextButton.icon(
+                icon: const Icon(Icons.arrow_forward),
+                label: const Text('Try package:http'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const HttpExamplePage(),
+                  ),
+                ),
               ),
             ),
           ],

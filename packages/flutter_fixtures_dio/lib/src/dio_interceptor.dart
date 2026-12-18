@@ -30,11 +30,11 @@ import 'package:flutter_fixtures_core/flutter_fixtures_core.dart';
 class FixturesInterceptor extends Interceptor {
   /// Set on every fixture-served response, with the served document's
   /// identifier as value. Read it through `ResponseOrigin.of`.
-  static const String documentHeader = 'x-fixture-document';
+  static const String documentHeader = HttpFixtureHeaders.document;
 
   /// Set on fixture-served responses whose document has an external
   /// payload file, with that file's path as value.
-  static const String filePathHeader = 'x-fixture-file-path';
+  static const String filePathHeader = HttpFixtureHeaders.filePath;
 
   /// The pipeline every request is served through.
   final FixturePipeline<HttpFixtureRequest> pipeline;
@@ -84,13 +84,8 @@ class FixturesInterceptor extends Interceptor {
             headers: Headers(),
           );
 
-          // Stamp the origin, so consumers read it once instead of
-          // re-deriving it (see ResponseOrigin).
-          response.headers.set(documentHeader, document.identifier);
-          final filePath = document.dataPath;
-          if (filePath != null) {
-            response.headers.set(filePathHeader, filePath);
-          }
+          HttpFixtureHeaders.forDocument(document)
+              .forEach(response.headers.set);
 
           // Resolve through the response-interceptor stage, so interceptors
           // registered earlier (logging, RecorderInterceptor) observe the

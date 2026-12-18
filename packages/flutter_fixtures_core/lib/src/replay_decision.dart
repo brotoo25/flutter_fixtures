@@ -20,7 +20,11 @@ final class Replayed extends ReplayDecision {
   /// The recorded interaction to render as a native response.
   final RecordedInteraction interaction;
 
-  Replayed(this.interaction);
+  /// Returns a hit to the session when a transport fails to finish sending
+  /// its request. Optional for recorders without recoverable replay cursors.
+  final void Function()? release;
+
+  Replayed(this.interaction, {this.release});
 }
 
 /// Let the request continue to the real source.
@@ -33,7 +37,15 @@ final class ForwardToSource extends ReplayDecision {
   /// Omitting it preserves capture on return.
   final bool? capture;
 
-  ForwardToSource({this.capture});
+  final bool Function()? _shouldCapture;
+
+  ForwardToSource({this.capture, bool Function()? shouldCapture})
+      : _shouldCapture = shouldCapture;
+
+  /// Whether a streaming adapter should still collect this response.
+  /// Check before buffering and before recording. A false [capture] skips
+  /// both. Recorders without stream support decide when `record` is called.
+  bool shouldCapture() => capture != false && (_shouldCapture?.call() ?? true);
 }
 
 /// Fail the request without touching the real source.

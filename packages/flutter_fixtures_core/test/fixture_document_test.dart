@@ -100,6 +100,26 @@ void main() {
       expect(doc.defaultOption, isTrue);
       expect(doc.statusCode, equals(200));
     });
+
+    test('HTTP adapters share headers and reserve origin and body length', () {
+      final document = FixtureDocument.fromJson({
+        'identifier': 'busy',
+        'description': '429',
+        'dataPath': 'busy.json',
+        'headers': {
+          'Retry-After': '10',
+          'Content-Length': '999',
+          'X-Fixture-Document': 'spoof',
+          'X-Fixture-Replayed': 'spoof',
+        },
+      });
+      expect(HttpFixtureHeaders.forDocument(document), {
+        'retry-after': '10',
+        'x-fixture-document': 'busy',
+        'x-fixture-file-path': 'busy.json',
+      });
+      expect(document.headers['Retry-After'], '10');
+    });
   });
 
   group('FixtureCollection.fromJson', () {

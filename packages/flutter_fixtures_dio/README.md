@@ -11,11 +11,16 @@ A Dio interceptor that mocks your HTTP API: requests are answered from JSON fixt
 
 ## Quick Start
 
+For apps that also use `package:http`, the
+[`flutter_fixtures_http` adapter](https://github.com/brotoo25/flutter_fixtures/tree/main/packages/flutter_fixtures_http)
+uses the same fixture files and HTTP recording keys. Both adapters accept
+string-valued response `headers` on fixture documents.
+
 Add the dependency to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flutter_fixtures_dio: ^0.4.0
+  flutter_fixtures_dio: ^0.4.1
   dio: ^5.11.1
 ```
 
@@ -56,7 +61,7 @@ A Dio interceptor that automatically intercepts HTTP requests and returns mock r
 
 ```yaml
 dependencies:
-  flutter_fixtures_dio: ^0.4.0
+  flutter_fixtures_dio: ^0.4.1
   dio: ^5.11.1
 ```
 

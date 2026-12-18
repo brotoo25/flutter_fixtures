@@ -303,6 +303,26 @@ void main() {
       expect(recorder.decide(() => request('GET', '/users')), isA<Replayed>());
     });
 
+    test('stream capture is scoped to one recording', () async {
+      ForwardToSource forward() =>
+          recorder.decide(() => request('GET', '/unknown')) as ForwardToSource;
+
+      final idle = forward();
+      await recorder.startReplay(saved.id);
+      final miss = forward();
+      recorder.stopReplay();
+      recorder.startRecording();
+      final active = forward();
+      expect(idle.shouldCapture(), isFalse);
+      expect(miss.shouldCapture(), isFalse);
+      expect(active.shouldCapture(), isTrue);
+      await recorder.stopRecording();
+      expect(active.shouldCapture(), isFalse);
+      recorder.startRecording();
+      expect(active.shouldCapture(), isFalse);
+      expect(forward().shouldCapture(), isTrue);
+    });
+
     test('forwards a miss by default', () async {
       await recorder.startReplay(saved.id);
       expect(
