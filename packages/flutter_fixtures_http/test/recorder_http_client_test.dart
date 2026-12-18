@@ -144,7 +144,10 @@ void main() {
       http.Response('["café"]', 200,
           headers: {'content-type': 'application/problem+json'}),
       http.Response.bytes([0, 255, 254, 1], 206,
-          headers: {'content-type': 'application/octet-stream'}),
+          headers: {
+            'content-type': 'application/octet-stream',
+            'content-length': '4'
+          }),
       http.Response('', 204),
       http.Response('[1,2,3]', 200,
           headers: {'content-type': 'application/json'}),
@@ -204,7 +207,8 @@ void main() {
       expect(replay.persistentConnection, expected.persistentConnection);
       expect(replay.bodyBytes, expected.bodyBytes);
       expect(replay.headers['content-type'], expected.headers['content-type']);
-      expect(replay.headers, isNot(contains('content-length')));
+      expect(replay.headers['content-length'],
+          expected.statusCode == 206 ? '4' : null);
       expect(replay.request?.url, otherHost);
       if (expected.statusCode == 422) {
         expect(replay.headers['x-trace'], 'abc');

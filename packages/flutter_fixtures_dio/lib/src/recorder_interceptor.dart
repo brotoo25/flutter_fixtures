@@ -244,14 +244,15 @@ class RecorderInterceptor extends Interceptor {
     return switch (mode) {
       ResponseType.stream =>
         ResponseBody.fromBytes(bytes, status, headers: headers.map),
-      ResponseType.plain => charset == utf8
-          ? utf8.decode(bytes, allowMalformed: true)
-          : charset.decode(bytes),
+      ResponseType.bytes => bytes,
       // HEAD and 204 responses can still declare a binary media type.
       ResponseType.json when bytes.isEmpty => null,
       ResponseType.json when Transformer.isJsonMimeType(contentType) =>
         jsonDecode(charset.decode(bytes)),
-      ResponseType.bytes || ResponseType.json => bytes,
+      // Dio's default transformer reads non-JSON media types as text.
+      ResponseType.plain || ResponseType.json => charset == utf8
+          ? utf8.decode(bytes, allowMalformed: true)
+          : charset.decode(bytes),
     };
   }
 }

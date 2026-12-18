@@ -155,6 +155,8 @@ to preserve details such as JSON whitespace. Inspect files before sharing.
   Host and request body are ignored by default. JSON, text, empty and byte
   responses can be shared. Dio applies its own status validation on replay.
   Dio can also replay a captured response as plain text, bytes or a stream.
+  Use `ResponseType.bytes` for downloads. By default Dio reads non-JSON
+  responses such as newline-delimited JSON as text.
   For an empty HTTP response, Dio replay supplies `null` in JSON mode to
   support typed calls like `get<Map>()`. Use `get<String>()` for an empty
   string. Live Dio can return an empty string for an untyped non-JSON call.

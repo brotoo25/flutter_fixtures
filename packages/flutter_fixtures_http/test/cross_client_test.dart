@@ -184,6 +184,7 @@ void main() {
   });
 
   test('package:http recordings provide decoded data to Dio', () async {
+    const lines = '{"name":"Zoë"}\n{"name":"Sam"}\n';
     final client = RecorderHttpClient(
       recorder: recorder,
       inner: MockClient((request) async => switch (request.url.path) {
@@ -193,6 +194,8 @@ void main() {
                 headers: {'content-type': 'application/octet-stream'}),
             '/json' => http.Response('[1,2,3]', 200,
                 headers: {'content-type': 'application/json'}),
+            '/feed' => http.Response.bytes(utf8.encode(lines), 200,
+                headers: {'content-type': 'application/x-ndjson'}),
             '/xml' => http.Response('<ok/>', 200,
                 headers: {'content-type': 'application/xml'}),
             _ => http.Response('plain', 200, headers: {
@@ -203,7 +206,14 @@ void main() {
     );
     addTearDown(client.close);
     recorder.startRecording();
-    for (final route in ['/binary', '/empty', '/json', '/xml', '/text']) {
+    for (final route in [
+      '/binary',
+      '/empty',
+      '/json',
+      '/feed',
+      '/xml',
+      '/text'
+    ]) {
       await client.get(url.resolve(route));
     }
     await replaySaved();
@@ -212,6 +222,7 @@ void main() {
     expect(bytes.data, [0, 255]);
     expect((await dio.get<Map<String, dynamic>>('/empty')).data, isNull);
     expect((await dio.get('/json')).data, [1, 2, 3]);
+    expect((await dio.get('/feed')).data, lines);
     expect((await dio.get('/xml')).data, '<ok/>');
     final text = await dio.get('/text');
     expect(text.data, 'plain');

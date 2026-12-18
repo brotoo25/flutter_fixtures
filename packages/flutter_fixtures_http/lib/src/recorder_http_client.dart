@@ -184,8 +184,6 @@ class RecorderHttpClient extends http.BaseClient {
     final headers = <String, String>{};
     for (final entry in (captured['headers'] as Map? ?? const {}).entries) {
       final key = (entry.key as String).toLowerCase();
-      // Dio may have decoded a compressed or differently encoded body.
-      if (key == 'content-length' && !head && status != 304) continue;
       final value = entry.value;
       headers[key] = value is List ? value.join(', ') : value as String;
     }
@@ -194,15 +192,19 @@ class RecorderHttpClient extends http.BaseClient {
     final bytes = head || status == 204 || status == 304
         ? const <int>[]
         : replayBody(captured, headers);
+    // Editing or re-encoding a body can invalidate the recorded byte count.
+    // On HEAD and 304 the length describes the resource without a payload.
+    final length = int.tryParse(headers['content-length'] ?? '');
+    if (!head && status != 304 && length != bytes.length) {
+      headers.remove('content-length');
+    }
     final response = http.StreamedResponse(
       http.ByteStream.fromBytes(bytes),
       status,
       request: request,
       headers: headers,
-      contentLength: head
-          ? int.tryParse(headers['content-length'] ?? '') ??
-              captured['contentLength'] as int?
-          : bytes.length,
+      contentLength:
+          head ? length ?? captured['contentLength'] as int? : bytes.length,
       reasonPhrase: captured['reasonPhrase'] as String?,
       isRedirect: captured['isRedirect'] as bool? ?? false,
       persistentConnection: captured['persistentConnection'] as bool? ?? true,
