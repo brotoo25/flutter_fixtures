@@ -52,6 +52,7 @@ void main() {
       final value = DateTime.utc(2026);
       var dispatched = false;
       final result = await recorder.run<DateTime>(
+        preflight: true,
         describe: () {
           expect(dispatched, isFalse);
           return _describe();
@@ -73,6 +74,7 @@ void main() {
         _ScriptedRecorder(ForwardToSource(), recording: false),
       ]) {
         await recorder.run<int>(
+          preflight: true,
           describe: () => fail('Idle calls must skip request descriptions'),
           live: () async => 1,
           encode: (_) => fail('Idle calls must skip encoding'),

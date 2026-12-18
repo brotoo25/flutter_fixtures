@@ -41,6 +41,7 @@ class RecorderHiveBoxAdapter<T> extends HiveBoxAdapter<T> {
   Future<Object?> run(HiveRequest<T> request) {
     final result = HiveResult(request, codec);
     return recorder.run(
+      preflight: true,
       describe: () => RecordedRequest(
         source: source,
         operation: request.operation.wireName,

@@ -216,9 +216,10 @@ await walks.favorite();
 await walks.save('Coastal trail');
 ```
 
-The wrapper calls core's `TrafficRecorder.run`. Idle calls skip recording
-conversions. With recorder 0.5.1 or later, an unsupported argument fails
-before any write. Older versions can report an encoding error after the
+The wrapper calls core's `TrafficRecorder.run(preflight: true)`. With
+recorder 0.5.1 or later, calls started while idle skip capture even if
+recording starts before they return. During recording, an unsupported
+argument fails before any write. Older versions can report an error after the
 write has committed. Custom recorders should return `ForwardToSource(capture: true)`
 while recording to check arguments first. Invalid read results fail at
 capture and stay out of the session.

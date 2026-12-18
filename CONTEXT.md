@@ -185,12 +185,11 @@ the **Fixture Recorder**.
 For call/return sources — one call, one result: a database statement, a
 cache lookup — the whole choreography (describe lazily, decide, serve a
 replay, throw a rejection, run live then record) is owned once by
-`TrafficRecorder.run`; an adapter supplies only its description, its live
-call, and how a response encodes and decodes. With `ForwardToSource.capture`
-set to true, core prepares the description before invoking the live call,
-so invalid arguments fail before any write. `RecorderDatabaseAdapter` is one
-`run` call; only transports that split request and response stages (Dio)
-render the decision by hand. Source names (`RecordedSources.http`,
+`TrafficRecorder.run`. By default, the recorder decides whether to capture
+when the live call returns. Hive CE opts into `preflight: true` so core
+checks `ForwardToSource.capture` at dispatch and describes recorded
+arguments before a write can commit. Transports that split request and
+response stages (Dio) render the decision by hand. Source names (`RecordedSources.http`,
 `RecordedSources.sqlite`, `RecordedSources.hiveCe`) are core's constants,
 so every adapter's sessions agree on them.
 

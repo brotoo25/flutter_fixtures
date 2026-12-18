@@ -76,10 +76,14 @@ abstract final class RecordedSources {
 extension TrafficRecorderRun on TrafficRecorder {
   /// Serves one call/return request through the recorder.
   ///
-  /// [describe] is invoked only when the recorder's mode needs it. On
-  /// [ForwardToSource], an explicit [ForwardToSource.capture] of true
-  /// prepares the description before [live] can mutate its arguments or
-  /// commit a write. Supply [encode] to store a JSON representation
+  /// By default the recorder decides whether to capture when [live]
+  /// returns, including calls already in flight when recording starts.
+  /// Set [preflight] to use [ForwardToSource.capture] at dispatch. A
+  /// true decision runs [describe] before [live] can commit a write.
+  /// A false decision skips capture even if recording starts later.
+  /// Older recorders that omit the flag retain capture on return.
+  ///
+  /// Supply [encode] to store a JSON representation
   /// of the result. It runs inside the capture callback, so idle calls
   /// skip encoding and live callers always receive the original result.
   /// On [Replayed], the recorded response passes through [decode]
@@ -89,6 +93,7 @@ extension TrafficRecorderRun on TrafficRecorder {
   Future<T> run<T>({
     required RecordedRequest Function() describe,
     required Future<T> Function() live,
+    bool preflight = false,
     Object? Function(T result)? encode,
     T Function(Object? recorded)? decode,
     ReplayMissBehavior onMiss = ReplayMissBehavior.forward,
@@ -101,8 +106,8 @@ extension TrafficRecorderRun on TrafficRecorder {
       case RejectRequest(:final message):
         throw reject(message);
       case ForwardToSource(:final capture):
-        if (capture == false) return live();
-        final request = capture == true ? describe() : null;
+        if (preflight && capture == false) return live();
+        final request = preflight && capture == true ? describe() : null;
         final result = await live();
         record(() => RecordedInteraction(
               request: request ?? describe(),
