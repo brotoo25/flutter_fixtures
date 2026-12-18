@@ -249,10 +249,11 @@ class RecorderInterceptor extends Interceptor {
       ResponseType.json when bytes.isEmpty => null,
       ResponseType.json when Transformer.isJsonMimeType(contentType) =>
         jsonDecode(charset.decode(bytes)),
-      // Dio's default transformer reads non-JSON media types as text.
-      ResponseType.plain || ResponseType.json => charset == utf8
-          ? utf8.decode(bytes, allowMalformed: true)
-          : charset.decode(bytes),
+      ResponseType.plain when charset != utf8 => charset.decode(bytes),
+      // Dio's default transformer assumes UTF-8 for non-JSON media types.
+      ResponseType.plain ||
+      ResponseType.json =>
+        utf8.decode(bytes, allowMalformed: true),
     };
   }
 }
