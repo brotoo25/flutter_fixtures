@@ -51,6 +51,25 @@ Statement identity is one model: `SqfliteQuery` carries every field a
 fixture serves a family of statements) and `recordingTarget` (total
 canonical JSON for record & replay, so differing arguments never match).
 
+## Hive CE Box Adapter
+
+The repository interface for a normal Hive Community Edition box
+(`HiveBoxAdapter<T>`). Data calls return futures so a fixture can wait for
+a pick. `RealHiveBoxAdapter` reads the native box synchronously and awaits
+writes. `FixtureHiveBoxAdapter` uses a Fixture Pipeline for every call.
+Missing or empty collections give empty-box defaults. Cancellation throws
+`FixtureCancelled`. Fixture writes simulate results without storing data.
+
+`HiveRequest<T>` describes one box operation. `HiveFixtureSource` accepts
+requests across value types. `HiveFileFixtureSource` uses `fixtureCandidates`
+for key- or index-specific files followed by the operation and box file.
+`RecorderHiveBoxAdapter` wraps either adapter with `TrafficRecorder.run`.
+Its source is `RecordedSources.hiveCe` (`hive_ce`). The operation and
+`recordingTarget` match the normalized box name and all arguments.
+`HiveValueCodec<T>` converts individual application values to and from JSON.
+Entry pairs preserve integer and string keys through persistence.
+Hive CE rejects replay misses by default. Forwarding is opt-in.
+
 ## Fixture Source
 
 The seam for providing fixtures for one kind of request
@@ -167,11 +186,13 @@ For call/return sources — one call, one result: a database statement, a
 cache lookup — the whole choreography (describe lazily, decide, serve a
 replay, throw a rejection, run live then record) is owned once by
 `TrafficRecorder.run`; an adapter supplies only its description, its live
-call, and how a recorded response decodes. `RecorderDatabaseAdapter` is one
+call, and how a response encodes and decodes. With `ForwardToSource.capture`
+set to true, core prepares the description before invoking the live call,
+so invalid arguments fail before any write. `RecorderDatabaseAdapter` is one
 `run` call; only transports that split request and response stages (Dio)
 render the decision by hand. Source names (`RecordedSources.http`,
-`RecordedSources.sqlite`) are core's constants, so every adapter's
-sessions agree on them.
+`RecordedSources.sqlite`, `RecordedSources.hiveCe`) are core's constants,
+so every adapter's sessions agree on them.
 
 ## Fixture Recorder
 
@@ -209,14 +230,13 @@ selected, and replayed.
 ## Recorded Request
 
 The source-agnostic description of one request (`RecordedRequest`):
-a **source** name (`http`, `sqlite`, custom), an **operation** (HTTP
+a **source** name (`http`, `sqlite`, `hive_ce`, custom), an **operation** (HTTP
 method, `query`, `insert`, ...), and a normalized **target** (path with
 sorted query, SQL with arguments), plus an informational payload that never
 participates in matching. The same logical request must always produce the
-same target; the built-in renderings own that knowledge —
-`HttpFixtureRequest.canonicalTarget` for HTTP,
-`SqfliteQuery.recordingTarget` for sqflite — and custom sources own it for
-their domain.
+same target. Each adapter defines its own rendering through
+`HttpFixtureRequest.canonicalTarget`, `SqfliteQuery.recordingTarget`
+or `HiveRequest.recordingTarget`. Custom sources own their rendering.
 
 ## Recorded Interaction
 

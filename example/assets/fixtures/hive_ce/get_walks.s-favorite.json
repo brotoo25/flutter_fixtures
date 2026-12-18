@@ -1,0 +1,16 @@
+{
+  "description": "Favorite walk",
+  "values": [
+    {
+      "identifier": "City",
+      "description": "Waterfront loop",
+      "default": true,
+      "data": "Waterfront loop"
+    },
+    {
+      "identifier": "Forest",
+      "description": "Kauri track",
+      "data": "Kauri track"
+    }
+  ]
+}

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1
+
+* `TrafficRecorder.run` accepts an optional `encode` callback for typed
+  results. It runs only during capture and pairs with `decode` on replay.
+* Added `RecordedSources.hiveCe` for Hive Community Edition boxes.
+* `ForwardToSource.capture` lets recorders request description before a
+  live call or skip capture. The original constructor behavior is preserved.
+
 ## 0.4.0
 
 * **BREAKING**: `FixtureSources` and `HttpFixtureSources` are removed.

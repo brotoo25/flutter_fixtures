@@ -1,0 +1,32 @@
+name: flutter_fixtures_hive_ce
+description: "Use typed Hive CE boxes, JSON fixtures or recorded sessions behind one asynchronous Flutter repository API. Supports interactive picks and offline replay."
+version: 0.1.0
+homepage: https://github.com/brotoo25/flutter_fixtures
+repository: https://github.com/brotoo25/flutter_fixtures
+issue_tracker: https://github.com/brotoo25/flutter_fixtures/issues
+documentation: https://github.com/brotoo25/flutter_fixtures/tree/main/packages/flutter_fixtures_hive_ce
+
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+  flutter: ">=3.27.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_fixtures_core: ^0.4.1
+  hive_ce: ^2.24.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_fixtures_recorder: ^0.5.1
+
+topics:
+  - mock
+  - testing
+  - fixtures
+  - database
+  - hive

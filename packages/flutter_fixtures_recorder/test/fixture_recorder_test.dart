@@ -29,6 +29,8 @@ void main() {
   group('recording', () {
     test('captures interactions and saves a session on stop', () async {
       recorder.startRecording(name: 'Demo');
+      final decision = recorder.decide(() => request('GET', '/users'));
+      expect((decision as ForwardToSource).capture, isTrue);
       recorder.record(() => interaction('GET', '/users'));
       recorder.record(() => interaction('POST', '/login'));
 
@@ -305,7 +307,7 @@ void main() {
       await recorder.startReplay(saved.id);
       expect(
         recorder.decide(() => request('GET', '/unknown')),
-        isA<ForwardToSource>(),
+        isA<ForwardToSource>().having((d) => d.capture, 'capture', false),
       );
     });
 
@@ -327,7 +329,7 @@ void main() {
       final decision = recorder.decide(
         () => throw StateError('request built while idle'),
       );
-      expect(decision, isA<ForwardToSource>());
+      expect((decision as ForwardToSource).capture, isFalse);
 
       recorder.record(() => throw StateError('capture built while idle'));
       expect(recorder.recordedCount, 0);

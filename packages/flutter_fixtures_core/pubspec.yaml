@@ -1,6 +1,6 @@
 name: flutter_fixtures_core
 description: "Core of Flutter Fixtures: JSON file and OpenAPI fixture sources, response selection, simulated delays and the record/replay interface, for mocking Flutter data sources."
-version: 0.4.0
+version: 0.4.1
 homepage: https://github.com/brotoo25/flutter_fixtures
 repository: https://github.com/brotoo25/flutter_fixtures
 issue_tracker: https://github.com/brotoo25/flutter_fixtures/issues

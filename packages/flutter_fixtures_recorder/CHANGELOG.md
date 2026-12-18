@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1
+
+* `FixtureRecorder.decide` now signals when recording is active so
+  `TrafficRecorder.run` can check arguments before live writes.
+
 ## 0.5.0
 
 * **BREAKING**: requires Flutter 3.44 (Dart 3.12). The toolbar, the save

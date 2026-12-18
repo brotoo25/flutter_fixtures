@@ -47,6 +47,9 @@ abstract final class RecordedSources {
 
   /// sqflite traffic (`RecorderDatabaseAdapter`).
   static const String sqlite = 'sqlite';
+
+  /// Hive Community Edition box traffic (`RecorderHiveBoxAdapter`).
+  static const String hiveCe = 'hive_ce';
 }
 
 /// The record-and-replay choreography for call/return sources, owned once.
@@ -56,8 +59,8 @@ abstract final class RecordedSources {
 /// one correct way to use [TrafficRecorder]: describe lazily, ask
 /// [TrafficRecorder.decide], serve a replay, throw a rejection, or run the
 /// live call and then record its result. [run] is that choreography, so an
-/// adapter supplies only the description, the live call, and (optionally)
-/// how a recorded response decodes back to its native type:
+/// adapter supplies only the description, the live call and optional
+/// conversions between the native result and JSON.
 ///
 /// ```dart
 /// Future<List<Row>> query(String sql) => recorder.run(
@@ -74,14 +77,19 @@ extension TrafficRecorderRun on TrafficRecorder {
   /// Serves one call/return request through the recorder.
   ///
   /// [describe] is invoked only when the recorder's mode needs it. On
-  /// [ForwardToSource], [live] runs and its result is recorded (only while
-  /// recording) and returned. On [Replayed], the recorded response is
-  /// passed through [decode] (identity cast by default). On
+  /// [ForwardToSource], an explicit [ForwardToSource.capture] of true
+  /// prepares the description before [live] can mutate its arguments or
+  /// commit a write. Supply [encode] to store a JSON representation
+  /// of the result. It runs inside the capture callback, so idle calls
+  /// skip encoding and live callers always receive the original result.
+  /// On [Replayed], the recorded response passes through [decode]
+  /// (identity cast by default). On
   /// [RejectRequest], [reject] turns the recorder's message into the error
   /// to throw — a [StateError] by default.
   Future<T> run<T>({
     required RecordedRequest Function() describe,
     required Future<T> Function() live,
+    Object? Function(T result)? encode,
     T Function(Object? recorded)? decode,
     ReplayMissBehavior onMiss = ReplayMissBehavior.forward,
     Object Function(String message) reject = StateError.new,
@@ -92,11 +100,13 @@ extension TrafficRecorderRun on TrafficRecorder {
         return decode == null ? recorded as T : decode(recorded);
       case RejectRequest(:final message):
         throw reject(message);
-      case ForwardToSource():
+      case ForwardToSource(:final capture):
+        if (capture == false) return live();
+        final request = capture == true ? describe() : null;
         final result = await live();
         record(() => RecordedInteraction(
-              request: describe(),
-              response: result,
+              request: request ?? describe(),
+              response: encode == null ? result : encode(result),
               recordedAt: DateTime.now(),
             ));
         return result;

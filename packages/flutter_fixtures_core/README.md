@@ -55,7 +55,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flutter_fixtures_core: ^0.4.0
+  flutter_fixtures_core: ^0.4.1
 ```
 
 ## 🛠️ Creating Custom Fixture Providers
@@ -63,9 +63,9 @@ dependencies:
 A fixture provider is a **source**: something that turns a domain request
 into a `FixtureCollection` and materializes a document's payload. Every
 domain shares one seam, `FixtureSource<TRequest>`, typed by its request
-model (`HttpFixtureSource` and `SqfliteFixtureSource` are aliases). For
-fixture files, the built-in `FixtureFileSource` does all the IO — a domain
-contributes only its naming convention:
+model. Core supplies the `HttpFixtureSource` alias. The sqflite and Hive CE
+packages supply `SqfliteFixtureSource` and `HiveFixtureSource`. For fixture
+files, supply a naming convention to core's `FixtureFileSource`.
 
 ```dart
 import 'package:flutter_fixtures_core/flutter_fixtures_core.dart';
@@ -197,8 +197,9 @@ This interface is implemented by UI packages to provide user-driven fixture sele
 This package provides the foundation for:
 
 - **[flutter_fixtures_dio](https://pub.dev/packages/flutter_fixtures_dio)**: Dio HTTP client implementation
+- **[flutter_fixtures_hive_ce](https://github.com/brotoo25/flutter_fixtures/tree/main/packages/flutter_fixtures_hive_ce)**: Typed Hive Community Edition boxes
 - **[flutter_fixtures_ui](https://pub.dev/packages/flutter_fixtures_ui)**: UI components for fixture selection
-- **[flutter_fixtures](https://pub.dev/packages/flutter_fixtures)**: Complete library with all components
+- **[flutter_fixtures](https://pub.dev/packages/flutter_fixtures)**: Starter bundle of core, Dio and the dialog
 
 Use this package directly when building custom data providers or extending the Flutter Fixtures ecosystem.
 
