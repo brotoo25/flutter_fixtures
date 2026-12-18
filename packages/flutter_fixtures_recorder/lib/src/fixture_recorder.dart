@@ -217,7 +217,7 @@ class FixtureRecorder extends ChangeNotifier implements TrafficRecorder {
     ReplayMissBehavior onMiss = ReplayMissBehavior.forward,
   }) {
     final replay = _replay;
-    if (replay == null) return ForwardToSource();
+    if (replay == null) return ForwardToSource(capture: isRecording);
     final resolved = request();
     final interaction = replay.next(resolved);
     if (interaction != null) {
@@ -230,7 +230,7 @@ class FixtureRecorder extends ChangeNotifier implements TrafficRecorder {
         'in session "${replay.session.name}".',
       );
     }
-    return ForwardToSource();
+    return ForwardToSource(capture: false);
   }
 
   /// Rewinds the active replay to the beginning of its session.

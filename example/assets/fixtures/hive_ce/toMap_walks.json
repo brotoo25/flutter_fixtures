@@ -1,0 +1,10 @@
+{
+  "description": "Saved walks",
+  "values": [
+    {
+      "identifier": "weekend",
+      "description": "Weekend shortlist",
+      "data": [[7, "Harbour path"], ["favorite", "Waterfront loop"]]
+    }
+  ]
+}

@@ -47,20 +47,40 @@ void main() {
       expect(recorder.captured.single.request.target, 'prefs');
     });
 
-    test('does not build a description or record while idle', () async {
-      final recorder = _ScriptedRecorder(ForwardToSource(), recording: false);
-      var described = false;
-
-      await recorder.run<int>(
+    test('describes before dispatch and encodes only the capture', () async {
+      final recorder = _ScriptedRecorder(ForwardToSource(capture: true));
+      final value = DateTime.utc(2026);
+      var dispatched = false;
+      final result = await recorder.run<DateTime>(
+        preflight: true,
         describe: () {
-          described = true;
+          expect(dispatched, isFalse);
           return _describe();
         },
-        live: () async => 1,
+        live: () async {
+          dispatched = true;
+          return value;
+        },
+        encode: (date) => date.toIso8601String(),
       );
 
-      expect(described, isFalse);
-      expect(recorder.captured, isEmpty);
+      expect(result, same(value));
+      expect(recorder.captured.single.response, value.toIso8601String());
+    });
+
+    test('skips capture for explicit and legacy idle decisions', () async {
+      for (final recorder in [
+        _ScriptedRecorder(ForwardToSource(capture: false)),
+        _ScriptedRecorder(ForwardToSource(), recording: false),
+      ]) {
+        await recorder.run<int>(
+          preflight: true,
+          describe: () => fail('Idle calls must skip request descriptions'),
+          live: () async => 1,
+          encode: (_) => fail('Idle calls must skip encoding'),
+        );
+        expect(recorder.captured, isEmpty);
+      }
     });
 
     test('serves a replayed response through decode', () async {

@@ -14,8 +14,9 @@ The project is organized as a Flutter workspace with multiple packages:
 - **`packages/flutter_fixtures_dio`**: Dio HTTP client implementation  
 - **`packages/flutter_fixtures_ui`**: UI components for fixture selection
 - **`packages/flutter_fixtures_sqflite`**: Real, fixture-backed and recording adapters for sqflite
+- **`packages/flutter_fixtures_hive_ce`**: Typed box adapters for Hive Community Edition
 - **`packages/flutter_fixtures_recorder`**: Record and replay engine and its UI tools
-- **`packages/flutter_fixtures`**: Meta-package combining all components
+- **`packages/flutter_fixtures`**: Starter bundle of core, Dio and the dialog
 - **`example/`**: Example application demonstrating usage
 
 ## 🚀 Getting Started
@@ -261,8 +262,8 @@ Brief description of changes
 
 When adding support for new data sources:
 
-1. **Implement DataQuery interface**
-2. **Use FixtureSelector mixin for selection logic**
+1. **Define a request type and implement `FixtureSource<TRequest>`**. For assets, supply candidate names to `FixtureFileSource`.
+2. **Use `FixturePipeline.serve` for selection** and `TrafficRecorder.run` for call/return recording.
 3. **Add comprehensive tests**
 4. **Update documentation with examples**
 5. **Consider creating a separate package**

@@ -1,7 +1,7 @@
 # Flutter Fixtures Recorder
 
 Record real request/response traffic in a Flutter app and replay it later
-without the real backend. It works for HTTP (Dio) and sqflite, and for
+without the real backend. It works for HTTP (Dio), sqflite, Hive CE and
 other data sources through an adapter you write. Use it for product demos, offline environments, and repeatable
 scenarios that tests, CI jobs or AI coding agents run with no user
 interaction. Part of [Flutter Fixtures](https://pub.dev/packages/flutter_fixtures).
@@ -23,13 +23,14 @@ package ships its own implementation of the capture/replay side:
 | --- | --- | --- |
 | `RecorderInterceptor` | `flutter_fixtures_dio` | HTTP via a Dio interceptor |
 | `RecorderDatabaseAdapter` | `flutter_fixtures_sqflite` | sqflite via a `DatabaseAdapter` decorator |
+| `RecorderHiveBoxAdapter<T>` | [`flutter_fixtures_hive_ce`](https://github.com/brotoo25/flutter_fixtures/tree/main/packages/flutter_fixtures_hive_ce) | Hive CE via a real or fixture-backed `HiveBoxAdapter<T>` |
 | (your code) | anywhere | anything else — see [Any source](#any-source) below |
 
 ## Quick Start
 
 ```yaml
 dependencies:
-  flutter_fixtures_recorder: ^0.5.0  # the engine + UI tools
+  flutter_fixtures_recorder: ^0.5.1  # the engine + UI tools
   flutter_fixtures_dio: ^0.4.0       # ships RecorderInterceptor
 ```
 
@@ -75,7 +76,7 @@ source receives the same responses in the same order.
 ## How replay works
 
 - Every source describes a request in the same shape (`RecordedRequest`):
-  a **source** name (`'http'`, `'sqlite'`, ...), an **operation** (an HTTP
+  a **source** name (`'http'`, `'sqlite'`, `'hive_ce'`, ...), an **operation** (an HTTP
   method, `query`, `insert`, ...), and a normalized **target** (a path with
   sorted query, a SQL statement with its arguments). The default match key
   is `source operation target`, so sources never collide inside a session.
@@ -86,8 +87,9 @@ source receives the same responses in the same order.
   requests are misses (`restartReplay` rewinds for another pass).
 - Misses — requests never recorded, or replayed past their recordings —
   follow the `ReplayMissBehavior` the adapter passes in: **forward** to
-  the real source (default) or **reject/fail** to guarantee the real
-  source is never touched. The recorder interprets the policy — adapters
+  the real source or **reject** to keep the source untouched. Dio and
+  sqflite default to forward. Hive CE defaults to reject. The recorder
+  interprets the policy — adapters
   only render the resulting `ReplayDecision`. Composed with
   `FixturesInterceptor` and `forward`, the fixture picker reappears when
   a session runs out — and picks marked "Remember" answer silently.
@@ -123,6 +125,7 @@ Future<Object?> loadPreferences(FixtureRecorder recorder) {
       target: 'user_preferences',
     ),
     live: realPreferenceLookup,
+    // encode: (value) => ...      // runs only during capture with core 0.4.1+
     // decode: (recorded) => ...   // if the native type is not JSON-shaped
     // onMiss: ReplayMissBehavior.reject,
   );

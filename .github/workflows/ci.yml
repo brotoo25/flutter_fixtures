@@ -58,6 +58,12 @@ jobs:
       - name: Tests with coverage
         run: melos run test:coverage
 
+      - name: Check the example app
+        working-directory: example
+        run: |
+          flutter analyze --no-pub
+          flutter test --no-pub
+
       - name: Check for outdated dependencies
         if: github.event_name == 'push'
         continue-on-error: true

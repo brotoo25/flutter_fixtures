@@ -79,6 +79,17 @@ void main() {
   });
 
   group('recording', () {
+    test('captures a pending query when recording starts before it returns',
+        () async {
+      final pending = db.query('users');
+      expect(inner.calls, 1);
+      recorder.startRecording();
+      final rows = await pending;
+      expect(recorder.recordedCount, 1);
+      final session = (await recorder.stopRecording())!;
+      expect(session.interactions.single.response, rows);
+    });
+
     test('captures queries with their request description', () async {
       recorder.startRecording();
       await db.query('users', where: 'id = ?', whereArgs: [1]);

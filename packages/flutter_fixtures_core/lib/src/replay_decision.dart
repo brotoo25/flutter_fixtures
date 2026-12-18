@@ -27,7 +27,14 @@ final class Replayed extends ReplayDecision {
 ///
 /// Returned when the recorder is not replaying, and for replay misses under
 /// `ReplayMissBehavior.forward`.
-final class ForwardToSource extends ReplayDecision {}
+final class ForwardToSource extends ReplayDecision {
+  /// For calls that opt into `run(preflight: true)`, set this to true
+  /// to prepare the request before dispatch or false to skip capture.
+  /// Omitting it preserves capture on return.
+  final bool? capture;
+
+  ForwardToSource({this.capture});
+}
 
 /// Fail the request without touching the real source.
 ///

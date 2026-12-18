@@ -37,8 +37,11 @@ dependencies:
     path: ../packages/flutter_fixtures
   flutter_fixtures_recorder:
     path: ../packages/flutter_fixtures_recorder
+  flutter_fixtures_hive_ce:
+    path: ../packages/flutter_fixtures_hive_ce
   flutter_fixtures_sqflite:
     path: ../packages/flutter_fixtures_sqflite
+  hive_ce: ^2.24.0
   path_provider: ^2.1.6
 
   # The following adds the Cupertino Icons font to your application.
@@ -73,6 +76,7 @@ flutter:
     - assets/fixtures/
     - assets/fixtures/data/
     - assets/fixtures/database/
+    - assets/fixtures/hive_ce/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/assets-and-images/#resolution-aware
