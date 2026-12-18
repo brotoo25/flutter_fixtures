@@ -1,373 +1,219 @@
-<p align="center">
-  <img src="docs/readme/hero.svg" width="100%" alt="flutter_fixtures: answer your app's HTTP and database requests from fixture files, an OpenAPI spec, or a recorded session. A GET /users request maps to GET_users.json, which offers Success 200, Empty 200 and Error 500 responses to pick from.">
-</p>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: no-preference)" srcset="docs/readme/login-retry.gif">
+    <img src="docs/readme/login-retry.svg" width="100%" alt="Flutter Fixtures — record a 400 and a 200 for POST /login, then replay both in order">
+  </picture>
+</h1>
 
 <p align="center">
   <a href="https://github.com/brotoo25/flutter_fixtures/actions/workflows/ci.yml"><img src="https://github.com/brotoo25/flutter_fixtures/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <a href="https://pub.dev/packages/flutter_fixtures"><img src="https://img.shields.io/pub/v/flutter_fixtures.svg" alt="pub.dev version"></a>
+  <a href="https://pub.dev/packages/flutter_fixtures"><img src="https://img.shields.io/pub/v/flutter_fixtures.svg" alt="Latest version on pub.dev"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+  <a href="https://www.buymeacoffee.com/broto"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
 </p>
 
-Flutter Fixtures sits between your app and its data. The requests you already make through Dio or sqflite are answered from JSON fixture files instead of a live backend, and each fixture can hold several responses, so you can switch between success, empty and error states from a dialog inside the running app.
+**Flutter Fixtures** lets you control what an API call, database query or local read returns. Build a screen before the API is ready, demo it offline or turn a bug report into a repeatable test. Adapters for Dio and sqflite are included.
 
-Use it to build screens before the API exists, demo without a network, and reproduce the edge cases that are hard to hit for real.
+[Quick start](#quick-start) · [AI agents](#ai-agents-and-repeatable-tests) · [Architecture](#how-the-pieces-fit-together) · [Record and replay](#record-and-replay) · [Packages](#packages-and-roadmap) · [pub.dev](https://pub.dev/packages/flutter_fixtures)
 
-It works as a mock API layer for Flutter: stand in for a backend that does not exist yet, generate responses from an OpenAPI spec, run widget and integration tests without a network, and record real traffic once to replay it later. None of it needs a person at the screen, so tests, CI and AI coding agents can run it unattended: see [Headless use](#headless-use-tests-ci-and-ai-agents).
+## One request, two answers
+
+Does a login error disappear after a successful retry? Choose **400** for the first `POST /login` and **200** for the second. Record those choices once, then replay both answers without a dialog.
 
 <p align="center">
-  <img src="docs/recording.gif" width="230" alt="The example app making a request twice and picking a different fixture response each time">
-  &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/pick.png" width="230" alt="The pick dialog listing Success 200, Success from data file 200 and Failure 400 for a login request">
+  <img src="docs/readme/picker.png" width="336" alt="The example app's login picker with Failure 400 selected and Remember unchecked">
+  &nbsp;
+  <img src="docs/readme/replay.png" width="336" alt="The Recorder tab shows two completed requests and the same 400 and 200 for recording and replay, newest first">
 </p>
-<p align="center"><em>The example app: one request, three possible answers, chosen at runtime.</em></p>
+
+**Try it in the [example app](example)**
+
+1. From the repository root, run `cd example`, `flutter pub get` and `flutter run`.
+2. Open **Recorder** and start recording. Tap **POST /login**, choose **Failure**, then repeat with **Success**. Leave **Remember** off.
+3. Stop and save. Select the recording in **Sessions** and tap **POST /login** twice. The log marks both responses **REPLAY**.
 
 ## Quick start
 
-**1. Add the package.** The meta-package bundles the Dio interceptor and the pick dialog.
+Use a **fixture** for a prepared answer or a **session** for a sequence of recorded requests and responses. Both examples start with the same packages.
 
-```bash
-flutter pub add flutter_fixtures
+```sh
+flutter pub add dio flutter_fixtures
 ```
 
-**2. Register the interceptor** on the Dio instance your app already uses. The pipeline is where fixtures come from, how one is chosen, and who asks. Build it once, next to the Dio instance, so remembered choices survive.
+<details>
+<summary><strong>Serve a fixed response from a JSON file</strong></summary>
 
-```dart
-import 'package:dio/dio.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_fixtures/flutter_fixtures.dart';
-
-// The dialog needs a context. Hand this key to MaterialApp(navigatorKey: ...).
-final navigatorKey = GlobalKey<NavigatorState>();
-
-final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'))
-  ..interceptors.add(
-    FixturesInterceptor(
-      pipeline: FixturePipeline(
-        source: HttpFileFixtureSource(),
-        selector: DataSelectorType.pick,
-        view: FixturesDialogView(
-          contextProvider: () => navigatorKey.currentContext!,
-        ),
-      ),
-    ),
-  );
-```
-
-**3. Write a fixture.** Create `assets/fixtures/GET_users.json` and register the folder in `pubspec.yaml`.
+Create `assets/fixtures/POST_login.json` and list `assets/fixtures/` under `flutter.assets` in `pubspec.yaml`. The filename combines the method and path.
 
 ```json
 {
-  "description": "Users List",
+  "description": "Login",
   "values": [
-    { "identifier": "Success", "description": "200", "default": true,
-      "data": { "users": [{ "id": 1, "name": "Alice" }] } },
-    { "identifier": "Empty",   "description": "200", "data": { "users": [] } },
-    { "identifier": "Error",   "description": "500", "data": { "error": "Internal Server Error" } }
+    {
+      "identifier": "Success",
+      "description": "Known account",
+      "status": 200,
+      "data": { "username": "sam" }
+    }
   ]
 }
 ```
 
-```yaml
-flutter:
-  assets:
-    - assets/fixtures/
-```
-
-**4. Make the request as usual.** A dialog asks which response to return. Pick *Error* and your error screen shows up.
+Call `useFixtures(dio)` when creating your test or development client. The interceptor looks for fixtures for **every request** on that client.
 
 ```dart
-final response = await dio.get('/users');
-```
+import 'package:dio/dio.dart';
+import 'package:flutter_fixtures/flutter_fixtures.dart';
 
-> [!TIP]
-> Use `DataSelectorType.defaultValue` for automated tests and CI, and `DataSelectorType.random` to shake loose state bugs during development. The dialog is for humans.
-
-## Headless use: tests, CI and AI agents
-
-The response-picker dialog is for a person at the screen. Code can do the same job in two ways: serve each endpoint's default response, or replay a recorded session. Both run with no user interaction and no backend, so a test, a CI job or an AI coding agent can use them unattended.
-
-**Serve default responses.** Write one fixture file per endpoint, or point `OpenApiFixtureSource` at an OpenAPI 3.x JSON spec. A fixture file with one response serves it; with several, mark one with `"default": true`, or the request fails. A spec serves the first 2xx response of each operation, or the first response if none is 2xx.
-
-```dart
-dio.interceptors.add(FixturesInterceptor(
-  pipeline: FixturePipeline(
+void useFixtures(Dio dio) {
+  final pipeline = FixturePipeline(
     source: HttpFileFixtureSource(),
-    selector: DataSelectorType.defaultValue, // no dialog
-  ),
-));
+    selector: DataSelectorType.defaultValue,
+  );
+  dio.interceptors.add(FixturesInterceptor(pipeline: pipeline));
+}
 ```
 
-`HttpFileFixtureSource` reads fixtures through Flutter's asset bundle. Where there is none, such as a plain `test()`, pass your own `FixtureAssetLoader` (one method, `Future<String> load(String path)`) as `assetLoader:` to read them from a map or from disk.
+Each `POST /login` now returns the same account. See the [login fixture](example/assets/fixtures/POST_login.json) for multiple answers and the [Basic example](example/lib/basic_example.dart) for the dialog.
 
-**Replay a recorded session.** A session is plain JSON: record it once, commit the file, and replay it in later runs with no dialog and no network (needs [`flutter_fixtures_recorder`](packages/flutter_fixtures_recorder/README.md)).
+</details>
+
+<details>
+<summary><strong>Replay the login retry in a Flutter test</strong></summary>
+
+Add the recorder to the project and save the [sample session](docs/readme/login-retry.json) as `test/login-retry.json`.
+
+```sh
+flutter pub add flutter_fixtures_recorder
+```
+
+Save this as `test/login_test.dart`. Dio treats the replayed 400 as an error under its default status policy.
 
 ```dart
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter_fixtures_dio/flutter_fixtures_dio.dart';
+import 'package:flutter_fixtures/flutter_fixtures.dart';
 import 'package:flutter_fixtures_recorder/flutter_fixtures_recorder.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-final sessionFile = File('test/sessions/users.json');
-final recorder = FixtureRecorder(store: MemoryRecordingSessionStore());
-final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'))
-  ..interceptors.add(RecorderInterceptor(
-    recorder: recorder,
-    // During replay, fail any request the session has no answer for.
-    onReplayMiss: ReplayMissBehavior.reject,
-  ));
+void main() {
+  test('login fails once and succeeds on retry', () async {
+    final saved = await File('test/login-retry.json').readAsString();
+    final recorder = FixtureRecorder(store: MemoryRecordingSessionStore());
+    addTearDown(recorder.dispose);
+    recorder.startReplayOf(RecordingSession.fromJson(jsonDecode(saved)));
 
-// Run once, against the real API, to record the session.
-Future<void> record() async {
-  recorder.startRecording();
-  await dio.get('/users');
-  final session = await recorder.stopRecording(name: 'Users');
-  sessionFile
-    ..createSync(recursive: true)
-    ..writeAsStringSync(jsonEncode(session!.toJson()));
-}
+    final dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+    addTearDown(dio.close);
+    dio.interceptors.add(
+      RecorderInterceptor(
+        recorder: recorder,
+        onReplayMiss: ReplayMissBehavior.reject,
+      ),
+    );
 
-// In every later run, replay it: the request is answered from the file.
-Future<void> replay() async {
-  recorder.startReplayOf(RecordingSession.fromJson(
-    jsonDecode(sessionFile.readAsStringSync()),
-  ));
-  await dio.get('/users');
-}
-```
+    final badLogin = isA<DioException>().having(
+      (error) => error.response?.statusCode,
+      'status',
+      400,
+    );
+    await expectLater(dio.post('/login'), throwsA(badLogin));
 
-Record from the running app, or from a `test()` in a file that has no `testWidgets` and never calls `TestWidgetsFlutterBinding.ensureInitialized()`. Once Flutter's test binding starts, every real HTTP request in that file gets an empty 400 response instead of reaching the network. Repeats of the same request are answered with the recorded responses in order, and once those run out the request is a miss. A recording holds real requests and responses, so record against test data and check it for sensitive values before committing it.
-
-A [test in the repository](packages/flutter_fixtures_dio/test/readme_headless_recipes_test.dart) covers both recipes, using in-memory fixtures in place of the asset bundle and the network.
-
-## How it works
-
-<p align="center">
-  <img src="docs/readme/pipeline.svg" width="100%" alt="A request is matched against sources in order (fixture files, OpenAPI spec, your source), one response is selected by strategy (default, random, pick), a delay is applied, and the answer is returned. A second lane records every response and replays it in order.">
-</p>
-
-**1. The request becomes a file name.** `GET /users` looks for `GET_users.json`; slashes become underscores. For a request with query values, the most specific file wins: `GET_search_2_test.json` for `/search?q=test&page=2` (values in sorted-key order), then `GET_search_{{page}}_{{q}}.json`, which matches any values, then plain `GET_search.json`.
-
-**2. Sources are consulted in order.** Fixture files first, then an OpenAPI spec if you add one, then any `FixtureSource` of your own: pass them to the pipeline as `sources: [...]`. The first source that resolves the request provides the collection.
-
-**3. One response is selected.**
-
-| Strategy | What happens |
-| --- | --- |
-| `DataSelectorType.defaultValue` | Returns the entry marked `"default": true` |
-| `DataSelectorType.random` | Returns any entry at random |
-| `DataSelectorType.pick` | Shows a dialog and returns what you chose. Choices can be remembered per request. |
-
-**4. The answer is delayed, then returned.** Pass `delay` to the pipeline to test loading states: the presets `DataSelectorDelay.instant` (default), `fast` (~100 ms), `moderate` (~500 ms) and `slow` (~2 s), or any `Duration`.
-
-### Anatomy of a fixture file
-
-| Field | Meaning |
-| --- | --- |
-| `description` | Title of the collection, shown in the pick dialog |
-| `values[]` | The possible responses |
-| `values[].identifier` | Label of one response |
-| `values[].description` | Its description. A leading 3-digit code (`"200 Success"`) is the HTTP status, unless `status` is set |
-| `values[].status` | The HTTP status code, when the description does not start with one |
-| `values[].default` | Marks the response used by `defaultValue` |
-| `values[].data` | The inline payload |
-| `values[].dataPath` | A JSON file relative to the fixtures folder, for large payloads. Use instead of `data`, and list its subfolder (for example `assets/fixtures/data/`) in `pubspec.yaml` too. |
-
-## Beyond HTTP
-
-### SQLite with sqflite
-
-Code your repositories against `DatabaseAdapter`, then decide at startup whether it talks to a real database or to fixtures. Nothing in the repository changes.
-
-```dart
-import 'package:flutter_fixtures_sqflite/flutter_fixtures_sqflite.dart';
-
-// Development: answer queries from assets/fixtures/database/
-final db = FixtureDatabaseAdapter(
-  pipeline: FixturePipeline(
-    source: SqfliteFileFixtureSource(),
-    selector: DataSelectorType.pick,
-    view: FixturesDialogView.of(context),
-  ),
-);
-
-// Production: the real thing
-// final db = RealDatabaseAdapter(await openDatabase('app.db'));
-
-final users = await db.query('users'); // -> query_users.json
-```
-
-Fixture files are named `{operation}_{table}.json`, so `db.insert('orders', …)` reads `insert_orders.json`. See the [sqflite package](packages/flutter_fixtures_sqflite/README.md) for the full adapter API.
-
-<p align="center">
-  <img src="docs/recording-sqflite.gif" width="230" alt="The SQLite tab querying the users table, picking a fixture, then switching to the products table and picking again">
-</p>
-
-### OpenAPI specs
-
-If your API ships an OpenAPI 3.x document, drop it in your assets and every documented response becomes a selectable fixture, labelled by status code and description, with payloads taken from the spec's examples or generated from its schema. Hand-written files still win when both exist.
-
-```dart
-FixturesInterceptor(
-  pipeline: FixturePipeline(
-    sources: [
-      HttpFileFixtureSource(),
-      OpenApiFixtureSource(specPath: 'assets/fixtures/openapi.json'),
-    ],
-    selector: DataSelectorType.pick,
-  ),
-)
-```
-
-Details live in the [Dio package](packages/flutter_fixtures_dio/README.md#openapi-fixtures).
-
-### Record and replay
-
-Capture real traffic once, then replay it later in the same order, with no network at all. One recorder covers every wired source, so an HTTP call and a SQL query recorded in the same session come back together. It ships with a toolbar and a sessions sheet, and every control is also on the public API.
-
-```dart
-import 'package:flutter_fixtures_recorder/flutter_fixtures_recorder.dart';
-
-final recorder = FixtureRecorder(
-  store: sessionStoreForDirectory(() async =>
-      '${(await getApplicationDocumentsDirectory()).path}/fixture_recordings'),
-);
-
-dio.interceptors.add(RecorderInterceptor(recorder: recorder));   // HTTP
-final db = RecorderDatabaseAdapter(inner: realDb, recorder: recorder); // SQL
-
-RecorderToolbar(recorder: recorder) // anywhere in your debug UI
-```
-
-Place `RecorderInterceptor` before `FixturesInterceptor` and the two chain: fixture picks are recorded too, and a replay serves them back without showing a dialog. Ordering, miss policies and custom storage are covered in the [recorder package](packages/flutter_fixtures_recorder/README.md).
-
-<p align="center">
-  <img src="docs/recording-recorder.gif" width="230" alt="The Recorder tab: start recording, pick responses for two requests, save the session as Login demo, then replay it and watch both requests answered instantly with no dialog">
-</p>
-<p align="center"><em>Record two picks, save, replay: the same answers come back in order, tagged REPLAY.</em></p>
-
-## Packages
-
-<p align="center">
-  <img src="docs/readme/packages.svg" width="100%" alt="Package map: the flutter_fixtures meta-package bundles core, dio and ui; sqflite and recorder are opt-in packages that build on core.">
-</p>
-
-| Package | | What it adds |
-| --- | --- | --- |
-| [`flutter_fixtures`](packages/flutter_fixtures) | [![pub](https://img.shields.io/pub/v/flutter_fixtures.svg)](https://pub.dev/packages/flutter_fixtures) | Core + Dio + UI in one dependency |
-| [`flutter_fixtures_core`](packages/flutter_fixtures_core) | [![pub](https://img.shields.io/pub/v/flutter_fixtures_core.svg)](https://pub.dev/packages/flutter_fixtures_core) | Models, fixture sources, selection flow, OpenAPI, the recorder seam |
-| [`flutter_fixtures_dio`](packages/flutter_fixtures_dio) | [![pub](https://img.shields.io/pub/v/flutter_fixtures_dio.svg)](https://pub.dev/packages/flutter_fixtures_dio) | `FixturesInterceptor` and `RecorderInterceptor` for Dio |
-| [`flutter_fixtures_ui`](packages/flutter_fixtures_ui) | [![pub](https://img.shields.io/pub/v/flutter_fixtures_ui.svg)](https://pub.dev/packages/flutter_fixtures_ui) | The pick dialog |
-| [`flutter_fixtures_sqflite`](packages/flutter_fixtures_sqflite) | [![pub](https://img.shields.io/pub/v/flutter_fixtures_sqflite.svg)](https://pub.dev/packages/flutter_fixtures_sqflite) | `DatabaseAdapter` with real, fixture and recording implementations |
-| [`flutter_fixtures_recorder`](packages/flutter_fixtures_recorder) | [![pub](https://img.shields.io/pub/v/flutter_fixtures_recorder.svg)](https://pub.dev/packages/flutter_fixtures_recorder) | Record & replay engine, toolbar and sessions sheet |
-
-Pick only what you need:
-
-```yaml
-dependencies:
-  flutter_fixtures_core: ^0.4.0     # always
-  flutter_fixtures_dio: ^0.4.0      # HTTP via Dio
-  flutter_fixtures_ui: ^0.5.0       # the pick dialog
-  flutter_fixtures_sqflite: ^0.4.0  # SQLite
-  flutter_fixtures_recorder: ^0.5.0 # record & replay
-```
-
-To support another data source, depend on core alone: every domain shares one `FixtureSource<TRequest>` seam, file-backed sources reuse `FixtureFileSource` with their own naming convention, and a `FixturePipeline` drives it. The [core package](packages/flutter_fixtures_core/README.md) walks through a custom source, and a custom selector UI is one method:
-
-```dart
-class MySelectorView implements DataSelectorView {
-  @override
-  Future<FixtureChoice?> pick(FixtureCollection fixture) async {
-    // show your UI; return the choice, or null if cancelled
-  }
+    final retry = await dio.post('/login');
+    expect(retry.statusCode, 200);
+    expect(retry.data['username'], 'sam');
+  });
 }
 ```
 
-## Example app
-
-The [example](example) has four tabs: Basic, Advanced (query wildcards and OpenAPI), SQLite, and Recorder.
-
-```bash
-cd example && flutter run
-```
-
-## Roadmap
-
-<details>
-<summary>What exists and what is planned</summary>
-
-**HTTP clients**
-- [x] Dio
-- [ ] http package
-- [ ] Chopper
-- [ ] Retrofit
-- [ ] GraphQL
-
-**Database providers**
-- [x] SQLite (sqflite)
-- [ ] Hive
-- [ ] Isar
-- [ ] ObjectBox
-- [ ] Realm
-
-**UI selectors**
-- [x] Dialog
-- [ ] Bottom sheet
-- [ ] Dropdown
-- [ ] Notification with actions
-- [ ] Sidebar panel
-
-**Other**
-- [x] OpenAPI-driven fixtures
-- [x] Response delay simulation
-- [x] Record & replay
-- [ ] Fixture validation
-- [ ] Network condition simulation
-
-Want to take one? Open an issue first so we can agree on the approach.
+Run `flutter test test/login_test.dart`. The test verifies both responses without a device or server. To check the screen itself, pass this client to your sign-in code in a widget or integration test.
 
 </details>
 
-## Development
+<a name="headless-use-tests-ci-and-ai-agents"></a>
 
-<details>
-<summary>Workspace setup and Melos commands</summary>
+## AI agents and repeatable tests
 
-The repository is a Dart workspace managed with [Melos](https://melos.invertase.dev/).
+**Start with the first screen.** Ask the agent building sign-in to inject a client into the repository and write a retry test. When someone changes navigation months later, the same test can catch a regression without anyone resetting an account or writing another mock.
 
-```bash
-dart pub get          # resolve the workspace
-melos bootstrap       # link packages
-```
+- **Reuse existing scenarios.** Check the app's fixtures, saved sessions and tests first.
+- **Test what the user sees.** The session supplies data. A widget or integration test drives the screen and checks the result.
+- **Keep the test and sanitized data together.** Run them in CI with default answers or strict replay. Keep a live integration check for changes to the service.
 
-| Task | Command |
+**Example task for an agent**
+
+> Reuse the [login retry session](docs/readme/login-retry.json). Submit the form and check that the error appears. Retry and verify that the error clears and the home screen opens. Fail on unexpected requests. Run the test and keep it in the suite.
+
+## How the pieces fit together
+
+Configure an **adapter** where you create the client or repository. It translates each request and returns the type your app expects, so the same screen works with live data, fixtures or a recording.
+
+![An adapter connects the app to live data or a fixture pipeline. The pipeline uses a fixture source. The recorder and picker are optional.](docs/readme/interfaces.svg)
+
+### Connect a data source
+
+The built-in adapters use `FixturePipeline<T>` to select an answer. Each supplies its own request type `T`.
+
+| Adapter | How it works |
 | --- | --- |
-| Run all tests | `melos run test` |
-| Tests for changed packages only | `melos run test:changed` |
-| Coverage | `melos run test:coverage` |
-| Format | `melos run format` |
-| Analyze | `melos run analyze` |
-| Format check + analyze + test | `melos run check` |
-| Same, changed packages only | `melos run check:changed` |
-| Outdated dependencies | `melos run deps:outdated` |
-| Clean build output | `melos run clean` |
-| Publish dry run | `melos run publish:check` |
+| **Dio** | `FixturesInterceptor` converts the HTTP method and URI to an `HttpFixtureRequest`. A missing fixture produces a `DioException`. |
+| **sqflite** | Give your repository a `DatabaseAdapter`. Swap `RealDatabaseAdapter` for [`FixtureDatabaseAdapter`](example/lib/sqflite_example.dart) to answer a `SqfliteQuery` from fixtures. A missing read fixture returns an empty list. |
 
-Run something in one package with `melos exec --scope="flutter_fixtures_core" -- flutter test`.
+**Other HTTP clients.** An adapter you write for `package:http` can reuse the same JSON files and OpenAPI definitions. Convert the request with `HttpFixtureRequest.fromUri`, call `pipeline.serve` and map the answer or `FixtureMiss` back to the client's types.
 
-</details>
+**SharedPreferences and caches.** Wrap a read in your own adapter. Pass the key `hasSeenWelcome` to a `FixturePipeline<String>` and return `false` to see onboarding again without clearing the device.
 
-## Contributing
+### Choose where answers come from
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), then open a pull request. For a new implementation from the roadmap, open an issue first to discuss the approach.
+**The first matching source wins.** Each `FixtureSource<T>` can find a collection of answers with `resolve` and load the chosen payload with `data`.
 
-## Support
+Put `HttpFileFixtureSource` before `OpenApiFixtureSource` to cover a rare login failure in JSON. The [OpenAPI 3.x spec](example/assets/fixtures/openapi.json) supplies examples or schema-based samples for the other endpoints. For custom requests, give `FixtureFileSource<T>` a filename convention to reuse the JSON reader.
 
-If this library saves you time, consider supporting its development.
+### Choose what people see
 
-<a href="https://www.buymeacoffee.com/broto" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="50"></a>
+- **Design reviews and QA.** Use `DataSelectorType.pick` with `FixturesDialogView` to switch between an empty inbox and a full one. Add a delay to check the loading state.
+- **Your own UI.** Implement `DataSelectorView.pick` to present a bottom sheet, side panel or another control. Return a `FixtureChoice` with the chosen document and whether to remember it, or `null` on cancellation.
+- **Tests and demos.** Use `DataSelectorType.defaultValue` with `"default": true` on one answer. A single answer is automatic. For exploratory runs, `DataSelectorType.random` varies the result.
 
-## License
+The pipeline handles delays and remembered choices for its lifetime. You can replace the picker without changing your fixtures or adapters.
 
-MIT. See [LICENSE](LICENSE).
+## Record and replay
+
+A successful login opens the wrong screen. Was it the server response, a stale profile row or a saved preference? Share one `FixtureRecorder` across adapters to capture all three in the same session.
+
+![One session holds two Dio responses, a sqflite profile row and a welcome preference read through a custom wrapper.](docs/readme/session.svg)
+
+Core's `TrafficRecorder` interface lets each adapter ask how to handle a request (`decide`) and capture the result (`record`). The recorder package manages sessions and playback.
+
+- **Dio** can capture live responses or fixture choices. Register `RecorderInterceptor` before `FixturesInterceptor` to capture picks and let replay answer before the dialog opens.
+- **sqflite** uses `RecorderDatabaseAdapter` around a real or fixture adapter. Replaying an insert returns the recorded row ID without writing to the database.
+- **Custom adapters** can wrap a preference read or other single call with `TrafficRecorder.run`. Supply the request description, live call and an optional decoder for stored results.
+
+### Save a session and play it back
+
+Use `RecorderToolbar` and the sessions sheet, build [your own controls](example/lib/recorder_example.dart) or run [a headless test](packages/flutter_fixtures_dio/test/readme_headless_recipes_test.dart).
+
+1. Call `startRecording()` and exercise the flow.
+2. Await `stopRecording(name: 'Login retry')` to save it.
+3. Load it with `startReplay(id)` or pass a session directly to `startReplayOf(session)`.
+
+**Each request key has its own sequence.** A profile read can happen between the login attempts without consuming either answer. The default key combines source, operation and target. HTTP uses the method and path with sorted query parameters, ignoring host and body. SQLite includes statement arguments. Override `keyOf` for custom matching.
+
+> **For offline tests, reject replay misses.** A third login attempt has no recorded answer left. By default the request continues and could reach a live service. Set `onReplayMiss: ReplayMissBehavior.reject` on each built-in recording adapter and `onMiss: ReplayMissBehavior.reject` on custom `run` calls.
+
+Store sessions in memory, save JSON to disk where supported, or implement `RecordingSessionStore`. Use test data and remove credentials, tokens and personal information before sharing recordings.
+
+## Packages and roadmap
+
+[`flutter_fixtures`](https://pub.dev/packages/flutter_fixtures) bundles [core](packages/flutter_fixtures_core), [Dio](packages/flutter_fixtures_dio) and the [dialog](packages/flutter_fixtures_ui). Install them separately if you only need part of the library. Add [`flutter_fixtures_sqflite`](packages/flutter_fixtures_sqflite) for SQLite or [`flutter_fixtures_recorder`](packages/flutter_fixtures_recorder) for sessions.
+
+| Minimum SDKs | Packages |
+| --- | --- |
+| Flutter 3.44 · Dart 3.12 | Starter package, dialog and recorder |
+| Flutter 3.27 · Dart 3.6 | Core, Dio and sqflite |
+
+**Planned integrations** include `package:http`, Chopper, Retrofit, GraphQL, Hive, Isar, ObjectBox and Realm. SharedPreferences is an example of a custom integration you can build today.
+
+[Run the example](example) · [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/brotoo25/flutter_fixtures/issues) · [Support the project](https://www.buymeacoffee.com/broto) · [MIT license](LICENSE)

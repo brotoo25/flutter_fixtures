@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="410" viewBox="0 0 1200 410"
+     role="img" aria-labelledby="title desc">
+  <title id="title">One session with three independent response sequences</title>
+  <desc id="desc">Dio returns 400 then 200 for POST /login. A sqflite profile query returns one row. A custom preferences wrapper returns true for hasSeenWelcome.</desc>
+  <rect width="1200" height="410" rx="28" fill="#f6f4ff"/>
+  <g font-family="Helvetica Neue, Arial, sans-serif" fill="#20193d">
+    <g id="adapters" font-weight="600" font-size="36">
+      <text x="48" y="82">Dio</text>
+      <text x="48" y="199">sqflite</text>
+      <text x="48" y="316">Custom wrapper</text>
+    </g>
+    <g font-family="Menlo, Consolas, monospace" font-size="29" fill="#5941aa">
+      <text x="48" y="128">POST /login</text>
+      <text x="48" y="245">query('profile')</text>
+      <text x="48" y="362">hasSeenWelcome</text>
+    </g>
+    <g id="connections" fill="none" stroke="#6446be" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M380 98h44q24 0 24 24v178q0 24-24 24h-44M380 211h136m-13-13 13 13-13 13"/>
+      <circle cx="380" cy="98" r="8" fill="#fff"/><circle cx="380" cy="211" r="8" fill="#fff"/>
+      <circle cx="380" cy="324" r="8" fill="#fff"/><circle cx="448" cy="211" r="7" fill="#6446be"/>
+    </g>
+    <g id="recording">
+      <rect x="526" y="36" width="632" height="338" rx="24" fill="#20193d"/>
+      <g transform="translate(563 70)">
+        <rect width="58" height="40" rx="6" fill="#c5b5ff"/>
+        <rect x="6" y="8" width="46" height="20" rx="10" fill="#20193d"/>
+        <circle cx="17" cy="18" r="6" fill="#ffad97"/><circle cx="41" cy="18" r="6" fill="#76e6c3"/>
+        <path d="M15 40l3-7h22l3 7" fill="#20193d"/>
+      </g>
+      <text x="642" y="103" fill="#fff" font-weight="600" font-size="38">Login retry</text>
+      <path d="M562 136h560" stroke="#554b76" stroke-width="2"/>
+      <g font-size="34" fill="#e4def6">
+        <text x="562" y="194">HTTP</text>
+        <text x="562" y="264">SQLite</text>
+        <text x="562" y="334">Preferences</text>
+      </g>
+      <g font-size="32" font-family="Menlo, Consolas, monospace" font-weight="700" text-anchor="middle">
+        <rect x="838" y="155" width="108" height="54" rx="14" fill="#ffad97"/>
+        <rect x="1014" y="155" width="108" height="54" rx="14" fill="#76e6c3"/>
+        <text x="892" y="194">400</text>
+        <path d="M956 182h45l-10-10m10 10-10 10" stroke="#c5b5ff" fill="none"
+              stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="1068" y="194">200</text>
+        <rect x="838" y="225" width="142" height="54" rx="14" fill="#c5b5ff"/>
+        <text x="909" y="264">1 row</text>
+        <rect x="838" y="295" width="124" height="54" rx="14" fill="#c5b5ff"/>
+        <text x="900" y="334">true</text>
+      </g>
+    </g>
+  </g>
+</svg>

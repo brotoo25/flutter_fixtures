@@ -1,0 +1,34 @@
+{
+  "id": "login-retry",
+  "name": "Login retry",
+  "recordedAt": "2026-01-01T00:00:02.000Z",
+  "interactionCount": 2,
+  "interactions": [
+    {
+      "request": {
+        "source": "http",
+        "operation": "POST",
+        "target": "/login"
+      },
+      "response": {
+        "statusCode": 400,
+        "headers": {},
+        "body": { "message": "Try again" }
+      },
+      "recordedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "request": {
+        "source": "http",
+        "operation": "POST",
+        "target": "/login"
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {},
+        "body": { "username": "sam" }
+      },
+      "recordedAt": "2026-01-01T00:00:01.000Z"
+    }
+  ]
+}

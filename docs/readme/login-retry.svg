@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+  <title id="title">Flutter Fixtures</title>
+  <desc id="desc">A cassette labeled POST /login. Record a failed login with status 400 and a successful retry with status 200. Replay gives the same two answers in order.</desc>
+  <defs>
+    <clipPath id="frame"><rect width="1200" height="420" rx="28"/></clipPath>
+    <g id="screw" stroke="#352263" stroke-width="2.5">
+      <circle r="7" fill="#c9bcff"/>
+      <path d="M-4 0h8M0-4v8"/>
+    </g>
+    <g id="spool">
+      <circle r="42" fill="#171331" stroke="#130d28" stroke-width="3"/>
+      <circle r="35" fill="#e9e3ff"/>
+      <circle r="26" fill="#231c45"/>
+      <path d="M0-29v9M0 20v9M-25-14l8 4M17 10l8 4M-25 14l8-4M17-10l8-4"
+            stroke="#e9e3ff" stroke-width="9"/>
+    </g>
+    <g id="pathway" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M208 0h54m132 0h72l-10-10m10 10-10 10"/>
+    </g>
+    <g id="status-400">
+      <rect width="132" height="62" rx="16" fill="#ffad97"/>
+      <text x="66" y="43" fill="#20193d">400</text>
+    </g>
+    <g id="status-200">
+      <rect width="132" height="62" rx="16" fill="#76e6c3"/>
+      <text x="66" y="43" fill="#20193d">200</text>
+    </g>
+    <g id="empty-row">
+      <use xlink:href="#pathway" y="31" stroke="#574979"/>
+      <rect x="262" width="132" height="62" rx="16" fill="#352b54"/>
+      <rect x="476" width="132" height="62" rx="16" fill="#352b54"/>
+      <text x="328" y="43" fill="#b7acd3">400</text>
+      <text x="542" y="43" fill="#b7acd3">200</text>
+    </g>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="420" fill="#20193d"/>
+    <!-- A single piece of loose tape behind the recorded request. -->
+    <path d="M802 252C727 241 643 155 694 85S831 121 794 52Q763 -4 771 -34
+             M839 272C778 395 980 456 1100 388S1127 276 1087 312S1181 388 1240 331"
+          fill="none" stroke="#4a377f" stroke-width="15"/>
+  </g>
+  <g id="heading" font-family="Helvetica Neue, Arial, sans-serif">
+    <text x="54" y="112" font-size="78" font-weight="700" letter-spacing="-2"
+          fill="#fff">Flutter <tspan fill="#c5b5ff">Fixtures</tspan></text>
+    <text x="58" y="165" fill="#e4def6" font-size="33">Choose the data your app sees.</text>
+  </g>
+
+  <g id="sequence" transform="translate(58 216)" font-family="Helvetica Neue, Arial, sans-serif"
+     font-size="34" font-weight="600" fill="#fff">
+    <circle cx="17" cy="31" r="15" fill="none" stroke="#ffad97" stroke-width="3"/>
+    <circle cx="17" cy="31" r="8" fill="#ffad97"/>
+    <text x="54" y="43">Record</text>
+    <path d="M6 104l25 15-25 15z" fill="#76e6c3" stroke="#76e6c3" stroke-width="4" stroke-linejoin="round"/>
+    <text x="54" y="131">Replay</text>
+    <g font-family="Menlo, Consolas, monospace" font-size="34" font-weight="700" text-anchor="middle">
+      <use xlink:href="#empty-row"/>
+      <use xlink:href="#empty-row" y="88"/>
+      <g id="record-route"><use xlink:href="#pathway" y="31" stroke="#baa3fe"/></g>
+      <g id="record-error"><use xlink:href="#status-400" x="262"/></g>
+      <g id="record-success"><use xlink:href="#status-200" x="476"/></g>
+      <g id="replay-route"><use xlink:href="#pathway" y="119" stroke="#baa3fe"/></g>
+      <g id="replay-error"><use xlink:href="#status-400" x="262" y="88"/></g>
+      <g id="replay-success"><use xlink:href="#status-200" x="476" y="88"/></g>
+    </g>
+  </g>
+
+  <g id="session-cassette" transform="translate(711 65) rotate(-9 220 140)">
+    <rect x="-3" y="18" width="444" height="286" rx="24" fill="#110e23"/>
+    <rect x="-2" y="9" width="444" height="284" rx="21" fill="#543794" stroke="#100d25" stroke-width="5"/>
+    <rect width="440" height="280" rx="20" fill="#9071ef" stroke="#d1c4ff" stroke-width="4"/>
+    <path d="M26 236h388M26 244h388M26 252h388" stroke="#7353cd" stroke-width="4"/>
+    <use xlink:href="#screw" x="18" y="18"/><use xlink:href="#screw" x="422" y="18"/>
+    <use xlink:href="#screw" x="18" y="262"/><use xlink:href="#screw" x="422" y="262"/>
+    <rect x="32" y="24" width="376" height="184" rx="15" fill="#f6f4ff" stroke="#362367" stroke-width="4"/>
+    <g font-family="Menlo, Consolas, monospace" font-size="32" font-weight="700" fill="#20193d">
+      <text x="61" y="69">POST /login</text>
+      <path d="M316 43h17l-18 28h-17z" fill="#6446be"/>
+      <path d="M338 43h17l-18 28h-17z" fill="#ff957a"/>
+      <path d="M360 43h17l-18 28h-17z" fill="#3ecda8"/>
+    </g>
+    <path d="M34 115h372" stroke="#ffad97" stroke-width="20"/>
+    <path d="M34 135h372" stroke="#997cf3" stroke-width="20"/>
+    <path d="M34 155h372" stroke="#76e6c3" stroke-width="20"/>
+    <rect x="69" y="86" width="302" height="100" rx="50" fill="#20193d" stroke="#f6f4ff" stroke-width="6"/>
+    <rect x="164" y="116" width="112" height="40" rx="7" fill="#70619e"/>
+    <path d="M170 116h22a70 70 0 0 1 0 40h-22q-6 0-6-6v-28q0-6 6-6M270 116h-15a50 50 0 0 0 0 40h15q6 0 6-6v-28q0-6-6-6" fill="#443963"/>
+    <path d="M201 110v9m10-9v6m10-6v9m10-9v6m10-6v9" stroke="#d8d0f7" stroke-width="2.5"/>
+    <use xlink:href="#spool" x="121" y="136"/>
+    <use xlink:href="#spool" x="319" y="136" transform="rotate(22 319 136)"/>
+    <path d="M65 279l16-53q2-6 8-6h262q6 0 8 6l16 53" fill="#aa92f8" stroke="#533699" stroke-width="3"/>
+    <g fill="#20193d">
+      <circle cx="110" cy="256" r="10"/><circle cx="330" cy="256" r="10"/>
+      <rect x="143" y="240" width="18" height="19" rx="5"/><rect x="279" y="240" width="18" height="19" rx="5"/>
+    </g>
+    <use xlink:href="#screw" x="220" y="242"/>
+  </g>
+</svg>

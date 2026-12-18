@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="482" viewBox="0 0 1200 482"
+     role="img" aria-labelledby="title desc">
+  <title id="title">How Flutter Fixtures connects to your app</title>
+  <desc id="desc">An adapter talks to live data or a fixture pipeline. A source finds the answers. A view can let someone pick one. The recorder and the picker are optional.</desc>
+  <rect width="1200" height="482" rx="28" fill="#f6f4ff"/>
+  <g id="connections" fill="none" stroke="#6446be" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M289 105h117m-103-13-14 13 14 13m89-26 14 13-14 13"/>
+    <path d="M544 162v28q0 20-20 20H193q-20 0-20 20v44m-13-14 13 14 13-14"/>
+    <path d="M544 162v28q0 20 20 20h202q20 0 20 20v19m-13-14 13 14 13-14"/>
+    <path d="M688 105h96" stroke-dasharray="8 10"/>
+    <path d="M697 92l-14 13 14 13m77-26 14 13-14 13"/>
+  </g>
+  <g font-family="Helvetica Neue, Arial, sans-serif" font-size="36" font-weight="600" fill="#20193d">
+    <g id="app">
+      <rect x="42" y="48" width="240" height="114" rx="22" fill="#20193d"/>
+      <g stroke="#c5b5ff" fill="none" stroke-width="4" stroke-linecap="round">
+        <rect x="69" y="78" width="34" height="54" rx="8"/>
+        <path d="M83 123h6"/>
+      </g>
+      <text x="121" y="117" fill="#fff" font-size="32">Your app</text>
+    </g>
+    <g id="adapter">
+      <rect x="413" y="48" width="262" height="114" rx="22" fill="#6446be"/>
+      <path d="M468 80v13m-16-13v13m-10 0h36v6a18 18 0 0 1-36 0zM460 117v13"
+            fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="498" y="117" fill="#fff">Adapter</text>
+    </g>
+    <g id="recorder">
+      <rect x="796" y="48" width="362" height="114" rx="22" fill="#fff" stroke="#6446be" stroke-width="3" stroke-dasharray="8 8"/>
+      <g transform="translate(821 84)">
+        <rect width="60" height="42" rx="6" fill="#c5b5ff" stroke="#20193d" stroke-width="3"/>
+        <rect x="6" y="9" width="48" height="20" rx="10" fill="#20193d"/>
+        <circle cx="17" cy="19" r="6" fill="#ffad97"/><circle cx="43" cy="19" r="6" fill="#76e6c3"/>
+        <path d="M16 40l3-6h22l3 6" fill="#20193d"/>
+      </g>
+      <text x="899" y="117" font-size="32">TrafficRecorder</text>
+    </g>
+    <g id="live">
+      <rect x="42" y="282" width="262" height="102" rx="22" fill="#fff" stroke="#d5cbf3" stroke-width="3"/>
+      <g fill="none" stroke="#6446be" stroke-width="4">
+        <ellipse cx="89" cy="319" rx="21" ry="8"/>
+        <path d="M68 319v29a21 8 0 0 0 42 0v-29m-42 14a21 8 0 0 0 42 0"/>
+      </g>
+      <text x="134" y="345" font-size="34">Live data</text>
+      <text x="356" y="344" text-anchor="middle" font-size="32" font-weight="400" fill="#655686">or</text>
+    </g>
+    <g id="pipeline">
+      <rect x="414" y="257" width="744" height="178" rx="26" fill="#e6dfff" stroke="#bdaaf9" stroke-width="3"/>
+      <text x="786" y="314" text-anchor="middle" fill="#493196">FixturePipeline&lt;T&gt;</text>
+      <g font-size="32" text-anchor="middle">
+        <rect x="441" y="340" width="334" height="70" rx="15" fill="#fff"/>
+        <text x="608" y="386">FixtureSource&lt;T&gt;</text>
+        <rect x="798" y="340" width="334" height="70" rx="15" fill="#fff" stroke="#6446be" stroke-width="3" stroke-dasharray="8 8"/>
+        <text x="965" y="386">DataSelectorView</text>
+      </g>
+    </g>
+    <path d="M46 430h60" stroke="#6446be" stroke-width="3" stroke-dasharray="8 8"/>
+    <text x="130" y="439" fill="#655686" font-size="28" font-weight="400">Optional</text>
+  </g>
+</svg>

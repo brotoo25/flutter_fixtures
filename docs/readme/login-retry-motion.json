@@ -1,0 +1,19 @@
+{
+  "width": 1200,
+  "duration": 6,
+  "fps": 30,
+  "colors": 256,
+  "dither": "none",
+  "clip_to_base_alpha": true,
+  "max_size_mb": 2,
+  "reveals": [
+    { "id": "record-route", "axis": "x", "start": 0.20, "end": 1.60, "exit": { "start": 5.30, "end": 5.90 } },
+    { "id": "replay-route", "axis": "x", "start": 2.15, "end": 3.55, "exit": { "start": 5.30, "end": 5.90 } }
+  ],
+  "layers": [
+    { "id": "record-error",   "enter": { "start": 0.35, "end": 0.95 }, "exit": { "start": 5.30, "end": 5.90 } },
+    { "id": "record-success", "enter": { "start": 1.12, "end": 1.72 }, "exit": { "start": 5.30, "end": 5.90 } },
+    { "id": "replay-error",   "enter": { "start": 2.30, "end": 2.90 }, "exit": { "start": 5.30, "end": 5.90 } },
+    { "id": "replay-success", "enter": { "start": 3.07, "end": 3.67 }, "exit": { "start": 5.30, "end": 5.90 } }
+  ]
+}
