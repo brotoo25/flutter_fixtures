@@ -39,6 +39,7 @@ class SessionReplay {
   final Map<String, int> _cursors = {};
   late final List<int?> _serveOrder;
   int _servedCount = 0;
+  int _generation = 0;
 
   SessionReplay(this.session, {RequestKeyBuilder? keyOf})
     : _keyOf = keyOf ?? RecordedRequest.defaultKey {
@@ -62,21 +63,48 @@ class SessionReplay {
   /// Returns the next recorded response for this request, or `null` if the
   /// session holds no recording for it — including when the key's
   /// recordings have all been served.
-  RecordedInteraction? next(RecordedRequest request) {
+  RecordedInteraction? next(RecordedRequest request) =>
+      take(request)?.interaction;
+
+  /// Like [next], with a way to release this particular hit if the upload
+  /// fails. Concurrent hits keep their responses, even for the same key.
+  Replayed? take(RecordedRequest request, {void Function()? onRelease}) {
     final key = _keyOf(request);
     final indices = _indicesByKey[key];
     if (indices == null) return null;
-    final cursor = _cursors[key] ?? 0;
+    var cursor = _cursors[key] ?? 0;
+    while (cursor < indices.length && _serveOrder[indices[cursor]] != null) {
+      cursor++;
+    }
     if (cursor >= indices.length) return null;
     _cursors[key] = cursor + 1;
     final index = indices[cursor];
     _serveOrder[index] = ++_servedCount;
-    return session.interactions[index];
+    final generation = _generation;
+    var released = false;
+    return Replayed(
+      session.interactions[index],
+      release: () {
+        if (released || generation != _generation) return;
+        released = true;
+        final order = _serveOrder[index]!;
+        _serveOrder[index] = null;
+        _servedCount--;
+        // Revisit the earliest released slot and close the gap in the timeline.
+        if (cursor < _cursors[key]!) _cursors[key] = cursor;
+        for (var i = 0; i < _serveOrder.length; i++) {
+          final later = _serveOrder[i];
+          if (later != null && later > order) _serveOrder[i] = later - 1;
+        }
+        onRelease?.call();
+      },
+    );
   }
 
   /// Rewinds every per-key cursor to the beginning of the session and
   /// clears the serve order.
   void restart() {
+    _generation++;
     _cursors.clear();
     _serveOrder.fillRange(0, _serveOrder.length, null);
     _servedCount = 0;

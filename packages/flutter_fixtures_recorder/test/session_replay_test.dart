@@ -99,6 +99,30 @@ void main() {
       expect(replay.next(request('/status')), isNull);
     });
 
+    test('releasing one hit keeps concurrent hits and later runs intact', () {
+      final replay = SessionReplay(
+        session([
+          interaction('/a', response: 'first'),
+          interaction('/a', response: 'second'),
+        ]),
+      );
+      final query = request('/a');
+      final first = replay.take(query)!;
+      final second = replay.take(query)!;
+      first.release!();
+      expect(replay.servedCount, 1);
+      expect(replay.serveOrder, [null, 1]);
+      expect(replay.next(query)?.response, 'first');
+      first.release!();
+      expect(replay.next(query), isNull);
+
+      replay.restart();
+      replay.next(query);
+      replay.next(query);
+      second.release!();
+      expect(replay.serveOrder, [1, 2]);
+    });
+
     test('keeps an independent cursor per request key', () {
       final replay = SessionReplay(
         session([

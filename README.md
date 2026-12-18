@@ -12,7 +12,7 @@
   <a href="https://www.buymeacoffee.com/broto"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
 </p>
 
-**Flutter Fixtures** lets you control what an API call, database query or local read returns. Build a screen before the API is ready, demo it offline or turn a bug report into a repeatable test. The starter includes Dio. Separate adapters cover sqflite and Hive Community Edition.
+**Flutter Fixtures** lets you control what an API call, database query or local read returns. Build a screen before the API is ready, demo it offline or turn a bug report into a repeatable test. The starter includes Dio. Separate adapters cover `package:http`, sqflite and Hive Community Edition.
 
 [Quick start](#quick-start) · [AI agents](#ai-agents-and-repeatable-tests) · [Architecture](#how-the-pieces-fit-together) · [Record and replay](#record-and-replay) · [Packages](#packages-and-roadmap) · [pub.dev](https://pub.dev/packages/flutter_fixtures)
 
@@ -159,10 +159,11 @@ The built-in adapters use `FixturePipeline<T>` to select an answer. Each supplie
 | Adapter | How it works |
 | --- | --- |
 | **Dio** | `FixturesInterceptor` converts the HTTP method and URI to an `HttpFixtureRequest`. A missing fixture produces a `DioException`. |
+| **`package:http`** | Inject a [`FixtureHttpClient`](example/lib/http_example.dart) wherever you use an `http.Client`. It throws a typed `FixtureMiss` if the pipeline cannot serve a request. |
 | **sqflite** | Give your repository a `DatabaseAdapter`. Swap `RealDatabaseAdapter` for [`FixtureDatabaseAdapter`](example/lib/sqflite_example.dart) to answer a `SqfliteQuery` from fixtures. A missing read fixture returns an empty list. |
 | **Hive CE** | Give your repository a `HiveBoxAdapter<T>`. Swap `RealHiveBoxAdapter` for [`FixtureHiveBoxAdapter`](example/lib/hive_ce_example.dart) and await reads so a picker can open. Missing `get` fixtures return the supplied default or `null`. |
 
-**Other HTTP clients.** An adapter you write for `package:http` can reuse the same JSON files and OpenAPI definitions. Convert the request with `HttpFixtureRequest.fromUri`, call `pipeline.serve` and map the answer or `FixtureMiss` back to the client's types.
+**Using `package:http`?** Add [`flutter_fixtures_http`](packages/flutter_fixtures_http) and `flutter_fixtures_core` to reuse the same JSON files and OpenAPI definitions. In the example app, open **Basic → Try package:http**.
 
 **SharedPreferences and caches.** Wrap a read in your own adapter. Pass the key `hasSeenWelcome` to a `FixturePipeline<String>` and return `false` to see onboarding again without clearing the device.
 
@@ -189,6 +190,7 @@ A successful login opens the wrong screen. Was it the server response, a stale p
 Core's `TrafficRecorder` interface lets each adapter ask how to handle a request (`decide`) and capture the result (`record`). The recorder package manages sessions and playback.
 
 - **Dio** can capture live responses or fixture choices. Register `RecorderInterceptor` before `FixturesInterceptor` to capture picks and let replay answer before the dialog opens.
+- **`package:http`** uses `RecorderHttpClient(inner: client, recorder: recorder)` around a real or fixture client. It shares HTTP sessions with Dio. When using `send`, read the response stream to completion before stopping the recording.
 - **sqflite** uses `RecorderDatabaseAdapter` around a real or fixture adapter. Replaying an insert returns the recorded row ID without writing to the database.
 - **Hive CE** uses `RecorderHiveBoxAdapter` around a real or fixture box. Replay matches the box name, operation and arguments, keeping integer and string keys distinct. Replaying `add` returns the saved key without writing.
 - **Custom adapters** can wrap a preference read or other single call with `TrafficRecorder.run`. Supply the request description and live call. Use `encode` and `decode` to convert typed results to and from JSON.
@@ -203,21 +205,21 @@ Use `RecorderToolbar` and the sessions sheet, build [your own controls](example/
 
 **Each request key has its own sequence.** A profile read can happen between the login attempts without consuming either answer. The default key combines source, operation and target. HTTP uses the method and path with sorted query parameters, ignoring host and body. SQLite includes statement arguments. Override `keyOf` for custom matching.
 
-> **For offline tests, reject replay misses.** A third login attempt has no recorded answer left. Dio and sqflite forward misses by default. Hive CE rejects them. Set `onReplayMiss: ReplayMissBehavior.reject` on recording adapters and `onMiss: ReplayMissBehavior.reject` on custom `run` calls.
+> **For offline tests, reject replay misses.** A third login attempt has no recorded answer left. Dio, `package:http` and sqflite forward misses by default. Hive CE rejects them. Set `onReplayMiss: ReplayMissBehavior.reject` on recording adapters and `onMiss: ReplayMissBehavior.reject` on custom `run` calls.
 
 Store sessions in memory, save JSON to disk where supported, or implement `RecordingSessionStore`. Use test data and remove credentials, tokens and personal information before sharing recordings.
 
 ## Packages and roadmap
 
-[`flutter_fixtures`](https://pub.dev/packages/flutter_fixtures) bundles [core](packages/flutter_fixtures_core), [Dio](packages/flutter_fixtures_dio) and the [dialog](packages/flutter_fixtures_ui). Install them separately if you only need part of the library. Add [`flutter_fixtures_sqflite`](packages/flutter_fixtures_sqflite) for SQLite or [`flutter_fixtures_recorder`](packages/flutter_fixtures_recorder) for sessions.
+[`flutter_fixtures`](https://pub.dev/packages/flutter_fixtures) bundles [core](packages/flutter_fixtures_core), [Dio](packages/flutter_fixtures_dio) and the [dialog](packages/flutter_fixtures_ui). Install them separately if you only need part of the library. The [`package:http` adapter](packages/flutter_fixtures_http) is a separate package. Add [`flutter_fixtures_sqflite`](packages/flutter_fixtures_sqflite) for SQLite or [`flutter_fixtures_recorder`](packages/flutter_fixtures_recorder) for sessions.
 
 For typed Hive Community Edition boxes, add [`flutter_fixtures_hive_ce`](packages/flutter_fixtures_hive_ce). Run `flutter run -t lib/hive_ce_example.dart` from `example/` to switch between fixtures and an in-memory Hive CE box.
 
 | Minimum SDKs | Packages |
 | --- | --- |
 | Flutter 3.44 · Dart 3.12 | Starter package, dialog and recorder |
-| Flutter 3.27 · Dart 3.6 | Core, Dio, sqflite and Hive CE |
+| Flutter 3.27 · Dart 3.6 | Core, Dio, `package:http`, sqflite and Hive CE |
 
-**Planned integrations** include `package:http`, Chopper, Retrofit, GraphQL, Isar, ObjectBox and Realm. SharedPreferences is an example of a custom integration you can build today.
+**Planned integrations** include Chopper, Retrofit, GraphQL, Isar, ObjectBox and Realm. SharedPreferences is an example of a custom integration you can build today.
 
 [Run the example](example) · [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/brotoo25/flutter_fixtures/issues) · [Support the project](https://www.buymeacoffee.com/broto) · [MIT license](LICENSE)

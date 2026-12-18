@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1
+
+* Serve optional response headers from fixture documents. Preserve byte
+  responses across JSON persistence and replay with package:http.
+* Honor plain text, bytes and stream response modes during replay. Keep
+  unmarked strings intact in plain mode and unmarked byte lists intact in
+  bytes and stream modes when replaying older sessions. New recordings
+  distinguish decoded fixture values from downloaded bytes.
+
 ## 0.4.0
 
 * **BREAKING**: when a fixture cannot be served because a source throws,

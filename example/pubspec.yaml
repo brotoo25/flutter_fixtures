@@ -33,6 +33,9 @@ dependencies:
   flutter:
     sdk: flutter
   dio: ^5.11.1
+  http: ^1.6.0
+  flutter_fixtures_http:
+    path: ../packages/flutter_fixtures_http
   flutter_fixtures:
     path: ../packages/flutter_fixtures
   flutter_fixtures_recorder:

@@ -1,4 +1,5 @@
 import 'fixture_collection.dart';
+import 'fixture_document.dart';
 import 'fixture_source.dart';
 
 /// The HTTP request shape fixture sources resolve against.
@@ -69,3 +70,30 @@ class HttpFixtureRequest {
 /// layer several in precedence order, pass them to `FixturePipeline` as
 /// `sources`.
 typedef HttpFixtureSource = FixtureSource<HttpFixtureRequest>;
+
+/// Shared response headers for HTTP fixtures and recorded sessions.
+abstract final class HttpFixtureHeaders {
+  /// The selected document's identifier.
+  static const document = 'x-fixture-document';
+
+  /// The external payload path, when present.
+  static const filePath = 'x-fixture-file-path';
+
+  /// The capture time of a replayed interaction.
+  static const replayed = 'x-fixture-replayed';
+
+  /// Builds the response headers, reserving the origin stamps for adapters.
+  /// The transport determines the size of the encoded body.
+  static Map<String, String> forDocument(FixtureDocument fixture) {
+    final headers = {
+      for (final entry in fixture.headers.entries)
+        entry.key.toLowerCase(): entry.value,
+    };
+    headers.remove('content-length');
+    headers.remove(replayed);
+    headers.remove(filePath);
+    headers[document] = fixture.identifier;
+    if (fixture.dataPath != null) headers[filePath] = fixture.dataPath!;
+    return headers;
+  }
+}

@@ -42,7 +42,7 @@ abstract class TrafficRecorder {
 /// The source names the built-in adapters use for [RecordedRequest.source]
 /// — owned by core so sessions from every adapter agree on them.
 abstract final class RecordedSources {
-  /// HTTP traffic (`RecorderInterceptor`).
+  /// HTTP traffic (`RecorderInterceptor` and `RecorderHttpClient`).
   static const String http = 'http';
 
   /// sqflite traffic (`RecorderDatabaseAdapter`).

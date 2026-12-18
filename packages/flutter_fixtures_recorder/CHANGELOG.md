@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2
+
+* Scope streamed response capture to the recording that requested it.
+  Idle requests and forwarded replay misses can pass through unbuffered.
+* Allow a failed upload to return its replay hit for a retry while preserving
+  concurrent hits and their order.
+
 ## 0.5.1
 
 * `FixtureRecorder.decide` now signals when recording is active so

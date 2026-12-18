@@ -213,14 +213,17 @@ class _OpenApiSpec {
     final fallbackIdentifier =
         hasDescription ? responseDescription : 'Response $code';
 
+    final content = _jsonContent(response['content']);
     _DocumentDraft draft(String identifier, Object? data) => _DocumentDraft(
           code: code,
           identifier: identifier,
           description: documentDescription,
+          // A media range can select an example but isn't a response type.
+          contentType: content?.key.contains('*') == true ? null : content?.key,
           data: data,
         );
 
-    final mediaType = _jsonContent(response['content']);
+    final mediaType = content?.value;
     if (mediaType == null) {
       // No body documented (e.g. 204) — still a selectable outcome.
       return [draft(fallbackIdentifier, null)];
@@ -254,7 +257,7 @@ class _OpenApiSpec {
 
   /// Picks the JSON media type from a response's `content` map, falling
   /// back to the first entry.
-  Map<String, dynamic>? _jsonContent(Object? content) {
+  MapEntry<String, Map<String, dynamic>>? _jsonContent(Object? content) {
     if (content is! Map || content.isEmpty) {
       return null;
     }
@@ -271,7 +274,8 @@ class _OpenApiSpec {
     if (value is! Map) {
       return null;
     }
-    return _deref(value.cast<String, dynamic>());
+    return MapEntry(
+        chosen.key.toString(), _deref(value.cast<String, dynamic>()));
   }
 
   /// Follows document-local `$ref`s on [node] until a concrete object is
@@ -353,12 +357,14 @@ class _DocumentDraft {
     required this.code,
     required this.identifier,
     required this.description,
+    required this.contentType,
     required this.data,
   });
 
   final int code;
   String identifier;
   final String description;
+  final String? contentType;
   final Object? data;
 
   FixtureDocument toDocument({required bool defaultOption}) => FixtureDocument(
@@ -366,6 +372,7 @@ class _DocumentDraft {
         description: description,
         defaultOption: defaultOption,
         statusCode: code,
+        headers: {if (contentType != null) 'content-type': contentType!},
         data: data,
       );
 }

@@ -35,6 +35,20 @@ to exercise the page and an offline session shared with Dio and sqflite.
 
 4. Click the "Make Request" button to make a mock HTTP request.
 
+### Try package:http
+
+Open **Basic → Try package:http**. The [login API](lib/http_example.dart)
+accepts an injected `http.Client`. The demo wraps a `FixtureHttpClient` in
+a `RecorderHttpClient` and uses the same login asset as Dio.
+
+1. Tap **Start recording**, then **POST /login**. Choose **Failure**.
+2. Stop and save. Open **Recorded sessions** and tap the saved session.
+3. Tap **POST /login** again. The page shows **400 · Replay** without a
+   picker. An extra request reports a replay miss. Restart replay to rewind.
+
+Sessions are held in memory until you leave the page. Run `flutter test`
+from `example/` to exercise the flow offline.
+
 ## How It Works
 
 The example app uses the Flutter Fixtures library to intercept HTTP requests made with Dio and return mock responses from fixture files.

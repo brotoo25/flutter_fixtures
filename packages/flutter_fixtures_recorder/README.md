@@ -1,7 +1,7 @@
 # Flutter Fixtures Recorder
 
 Record real request/response traffic in a Flutter app and replay it later
-without the real backend. It works for HTTP (Dio), sqflite, Hive CE and
+without the real backend. It works for HTTP (Dio and `package:http`), sqflite, Hive CE and
 other data sources through an adapter you write. Use it for product demos, offline environments, and repeatable
 scenarios that tests, CI jobs or AI coding agents run with no user
 interaction. Part of [Flutter Fixtures](https://pub.dev/packages/flutter_fixtures).
@@ -22,6 +22,7 @@ package ships its own implementation of the capture/replay side:
 | Adapter | Ships in | Source |
 | --- | --- | --- |
 | `RecorderInterceptor` | `flutter_fixtures_dio` | HTTP via a Dio interceptor |
+| `RecorderHttpClient` | [`flutter_fixtures_http`](https://github.com/brotoo25/flutter_fixtures/tree/main/packages/flutter_fixtures_http) | HTTP via a wrapped `http.Client` |
 | `RecorderDatabaseAdapter` | `flutter_fixtures_sqflite` | sqflite via a `DatabaseAdapter` decorator |
 | `RecorderHiveBoxAdapter<T>` | [`flutter_fixtures_hive_ce`](https://github.com/brotoo25/flutter_fixtures/tree/main/packages/flutter_fixtures_hive_ce) | Hive CE via a real or fixture-backed `HiveBoxAdapter<T>` |
 | (your code) | anywhere | anything else — see [Any source](#any-source) below |
@@ -30,8 +31,8 @@ package ships its own implementation of the capture/replay side:
 
 ```yaml
 dependencies:
-  flutter_fixtures_recorder: ^0.5.1  # the engine + UI tools
-  flutter_fixtures_dio: ^0.4.0       # ships RecorderInterceptor
+  flutter_fixtures_recorder: ^0.5.2  # the engine + UI tools
+  flutter_fixtures_dio: ^0.4.1       # ships RecorderInterceptor
 ```
 
 Requires Flutter 3.44 or later. The toolbar, save dialog and sessions sheet
@@ -73,6 +74,11 @@ Press record, exercise the app, stop and name the session. Later — with or
 without internet — pick the session from the sessions sheet and every wired
 source receives the same responses in the same order.
 
+For `package:http`, inject `RecorderHttpClient(inner: client, recorder: recorder)`.
+The inner client can be a real client or a `FixtureHttpClient`. Read each
+`send` response stream to completion before stopping the recording. Dio
+and `package:http` share a sequence for the same HTTP method and target.
+
 ## How replay works
 
 - Every source describes a request in the same shape (`RecordedRequest`):
@@ -87,7 +93,7 @@ source receives the same responses in the same order.
   requests are misses (`restartReplay` rewinds for another pass).
 - Misses — requests never recorded, or replayed past their recordings —
   follow the `ReplayMissBehavior` the adapter passes in: **forward** to
-  the real source or **reject** to keep the source untouched. Dio and
+  the real source or **reject** to keep the source untouched. Dio, `package:http` and
   sqflite default to forward. Hive CE defaults to reject. The recorder
   interprets the policy — adapters
   only render the resulting `ReplayDecision`. Composed with

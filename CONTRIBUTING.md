@@ -12,6 +12,7 @@ The project is organized as a Flutter workspace with multiple packages:
 
 - **`packages/flutter_fixtures_core`**: Core interfaces and domain models
 - **`packages/flutter_fixtures_dio`**: Dio HTTP client implementation  
+- **`packages/flutter_fixtures_http`**: Fixture and recording clients for package:http
 - **`packages/flutter_fixtures_ui`**: UI components for fixture selection
 - **`packages/flutter_fixtures_sqflite`**: Real, fixture-backed and recording adapters for sqflite
 - **`packages/flutter_fixtures_hive_ce`**: Typed box adapters for Hive Community Edition
